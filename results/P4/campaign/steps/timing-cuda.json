@@ -1,0 +1,38 @@
+{
+  "step": "timing-cuda",
+  "finished": "2026-11-27T12:53:04",
+  "seconds": 40.9,
+  "device": "cuda",
+  "measured": {
+    "B0": {
+      "arm": "B0",
+      "device": "cuda",
+      "threads": 1,
+      "n_points": 2000,
+      "width": 40,
+      "depth": 4,
+      "torch": "2.15.0+cu132",
+      "jets_full_step_s": 0.05354547150000144,
+      "lm_step_s": 4.703715106000004
+    },
+    "B1": {
+      "arm": "B1",
+      "device": "cuda",
+      "threads": 1,
+      "n_points": 2000,
+      "width": 40,
+      "depth": 4,
+      "torch": "2.15.0+cu132",
+      "jets_full_step_s": 0.2676819964999595,
+      "lm_step_s": 4.8931056169999465
+    }
+  },
+  "hours_per_run": {
+    "B0": 0.75,
+    "B1": 2.38,
+    "B2": 0.75,
+    "B3": 0.75
+  },
+  "campaign_hours": 23.07330825395695,
+  "wall_hours": 23.07330825395695
+}

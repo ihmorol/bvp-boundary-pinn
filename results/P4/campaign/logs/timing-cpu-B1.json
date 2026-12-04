@@ -1,0 +1,11 @@
+{
+  "arm": "B1",
+  "device": "cpu",
+  "threads": 1,
+  "n_points": 2000,
+  "width": 40,
+  "depth": 4,
+  "torch": "2.15.0+cpu",
+  "jets_full_step_s": 0.1934718334999843,
+  "lm_step_s": 36.39347851599996
+}

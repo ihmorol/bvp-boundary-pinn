@@ -1,0 +1,20 @@
+{
+  "step": "campaign",
+  "finished": "2026-12-04T04:44:59",
+  "seconds": 21.2,
+  "device": "cuda",
+  "jobs": 2,
+  "arms": [
+    "B0",
+    "B1",
+    "B2",
+    "B3"
+  ],
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ]
+}

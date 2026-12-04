@@ -1,0 +1,11 @@
+{
+  "arm": "B0",
+  "device": "cuda",
+  "threads": 1,
+  "n_points": 2000,
+  "width": 40,
+  "depth": 4,
+  "torch": "2.15.0+cu132",
+  "jets_full_step_s": 0.05354547150000144,
+  "lm_step_s": 4.703715106000004
+}

@@ -1,0 +1,9 @@
+{
+  "jobs": 2,
+  "max_runs_at_once": 2,
+  "device": "cuda",
+  "started": "2026-11-27T19:41:50",
+  "finished": "2026-11-27T23:55:31",
+  "seconds": 15221.3,
+  "alone_after_out_of_memory": false
+}
