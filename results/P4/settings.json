@@ -1,0 +1,201 @@
+{
+  "campaign": "P4",
+  "written": "2026-12-04T04:46:00",
+  "case_sha256": "70d131f66d018a1a6baf3a5d8a7a64ef88d4825132c6f1ed81ae1472583b4ec8",
+  "pinn_config": {
+    "status": "pilot defaults of 2026-11-21, training options from the B0 runs of 2026-11-23 (docs/pinn/IMPLEMENTATION_NOTES.md sections 7.1 to 7.3): log input map, smooth start profile with a zero last layer, the log residual scale for Adam and L-BFGS, then Levenberg-Marquardt on the balanced scale. Since 2026-11-24 every arm uses the same refine chain (B1 included, through the block Levenberg-Marquardt of pinn/lm.py), so all arms end on the same objective with the same optimizer. n_points, the budgets and the window edges are still pilot values until P2b and P3 freeze them.",
+    "common": {
+      "L": 20.0,
+      "width": 40,
+      "depth": 4,
+      "input_map": "log",
+      "map_scale": 0.1,
+      "n_points": 2000,
+      "n_monitor": 1000,
+      "stretch": 5.0,
+      "bc_mode": "exact",
+      "tfc_decay": 0.5,
+      "windows": [
+        0.0,
+        0.5,
+        2.0,
+        6.0,
+        20.0
+      ],
+      "adam_steps": 20000,
+      "lr": 0.001,
+      "lr_end": 0.0001,
+      "weight_alpha": 0.9,
+      "weight_every": 1000,
+      "lbfgs_iters": 5000,
+      "lbfgs_history": 50,
+      "log_every": 100,
+      "threads": 1,
+      "start": "smooth",
+      "start_rate": 1.0,
+      "start_theta0": 0.3,
+      "zero_last": true,
+      "residual_scale": "log",
+      "weight_cap": 1000.0,
+      "best_checkpoint": false,
+      "resample_every": 0,
+      "refine": "lbfgs:log+lm:balanced",
+      "lm_iters": 260
+    },
+    "arms": {
+      "B0": {
+        "structure": "single"
+      },
+      "B1": {
+        "structure": "windows"
+      },
+      "B2": {
+        "structure": "staged",
+        "replay": "physics",
+        "replay_weight": 1.0
+      },
+      "B3": {
+        "structure": "staged",
+        "replay": "self",
+        "replay_weight": 1.0
+      }
+    },
+    "selection": {
+      "note": "Acceptance rule applied after training without the reference (pinn/estimate.py, PINN_PLAN section 3). Declared 2026-11-24, before the campaign; our choice. score_max: estimated relative wall error, between the converged runs of IMPLEMENTATION_NOTES 7.3 (4e-5, 3e-4) and the failed ones (0.04 and above). tail_share_max: reference A has 0.003, failed runs 0.6 and 1.8. boundary_max: exact mode meets B1 to B12 to rounding.",
+      "score_max": 0.001,
+      "tail_share_max": 0.05,
+      "boundary_max": 1e-08
+    },
+    "campaign": {
+      "note": "TODO phase P4. Run with python -m bvp_pinn.pinn.campaign; evaluate with python -m bvp_pinn.evaluation.evaluate.",
+      "name": "P4",
+      "arms": [
+        "B0",
+        "B1",
+        "B2",
+        "B3"
+      ],
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    }
+  },
+  "reference_settings": {
+    "status": "researcher_chosen_numerical_settings",
+    "date": "2026-11-19",
+    "note": "Numerical settings for the classical reference only. Physical values come from physical-case-pending.json and are never changed here. Spec: docs/reference-solver/SPEC_reference_solutions.md.",
+    "solver": "scipy.integrate.solve_bvp",
+    "L_start": 10,
+    "L_values": [
+      10,
+      20,
+      40,
+      80,
+      160
+    ],
+    "tol_values": [
+      1e-05,
+      1e-06,
+      1e-07,
+      1e-08
+    ],
+    "bc_tol": "equal to tol",
+    "initial_nodes": 400,
+    "first_step": 0.001,
+    "max_nodes": 100000,
+    "agreement_rel": 0.0001,
+    "agreement_note": "Two solutions agree when every wall value differs by at most 1e-4 relative, about 4 significant figures (SPEC V4 to V8).",
+    "branch_scan": {
+      "rates": [
+        0.5,
+        1.0,
+        2.0,
+        4.0
+      ],
+      "theta0": [
+        0.1,
+        0.2,
+        0.3,
+        0.4,
+        0.5,
+        0.6,
+        0.7,
+        0.8,
+        0.9,
+        1.0,
+        1.1,
+        1.2
+      ]
+    },
+    "branch_scan_note": "Smooth decaying guesses that satisfy B1, B2, B3, B5 and B6 at eta=0. Every converged solution is kept and grouped into branches by its wall values.",
+    "eval_points": 4001,
+    "eval_first_step": 0.0005,
+    "L_reference": 20,
+    "L_reference_note": "Our choice; kept by the user on 2026-11-26 (docs/plans/L_STUDY.md). From L = 20 to 40 the wall values of f, g and theta change by at most 7e-5 relative, phi(0) by 3.9e-4 (reference/study.json, check V5, which therefore fails its 1e-4 bar). Distance of the L = 20 values from the eta -> infinity limit: 1.6e-4 to 3.3e-4 relative, phi(0) 1.8e-3 (reference/l_choice.md). PINN and reference both solve the L = 20 problem, so this L error is reported beside the PINN error, not inside it. chi has no L-independent limit, so chi is defined by chi(L)=0 at this L. Corrected 2026-11-26: the earlier note said every f, g, theta, phi wall value agreed with the next L to 1e-4.",
+    "far_field": "asymptotic",
+    "far_field_note": "theta(inf)=0 and phi(inf)=0 are imposed at eta=L as asymptotic conditions (Lentini and Keller 1980, doi:10.1137/0717049), derived in equations.far_conditions. f1, f2, g keep zero values at L (they decay exponentially). chi keeps chi(L)=0 because Eq. 18 as printed has no decaying far-field solution for chi. Set to 'dirichlet' for the old truncation.",
+    "rk": {
+      "segments": 40,
+      "first_segment": 0.02,
+      "rtol": 1e-11,
+      "rtol_check": 1e-09
+    },
+    "rk_note": "Second, independent reference (check V10): multiple shooting with SciPy's DOP853 Runge-Kutta on 40 wall-clustered segments, Newton on the joins and boundary conditions, started from the smooth guess only. rtol_check is a looser second solve that estimates the integrator's own error.",
+    "fixed_problem_note": "Every solve uses Eqs. 14 to 18, B1 to B12 and the 22 locked supervisor values. There is no continuation through other parameter values, no check at other values and no forced equation (removed 2026-11-24): if a solve fails, the answer is more starting guesses or a longer L, never another value (AGENTS.md section 3)."
+  },
+  "reference": {
+    "A": {
+      "folder": "locked-branchA-L20-tol1e-08",
+      "sha256sums": [
+        "eea11d22cd486c39eab8e2301dc8bddf4958bef6314359acc30d4101db39130d  reference.npz",
+        "572ad4f18727b56cb4045a6293a7aec3622d9a91e76927da23dc979dc4ed6238  meta.json"
+      ],
+      "case_sha256_matches": true
+    },
+    "B": {
+      "folder": "locked-branchB-L20-tol1e-08",
+      "sha256sums": [
+        "cbb7e12d27fa80d89447883e87622a3882f03f5768f9a89ba4bcb6c7915a8571  reference.npz",
+        "d11ed134acde53de4853bef88358831d8481f6cd58a4d26171502c01f24204be  meta.json"
+      ],
+      "case_sha256_matches": true
+    }
+  },
+  "git": {
+    "commit": "4322ac540d20c63fd82308b402127199767d39b9",
+    "dirty": true
+  },
+  "versions": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "torch": "2.15.0+cu132",
+    "matplotlib": "3.11.2"
+  },
+  "run_folders": [
+    "bvp-B0-s0-f3a4bfd5",
+    "bvp-B0-s1-f3a4bfd5",
+    "bvp-B0-s2-f3a4bfd5",
+    "bvp-B0-s3-f3a4bfd5",
+    "bvp-B0-s4-f3a4bfd5",
+    "bvp-B1-s0-7b3eb660",
+    "bvp-B1-s1-7b3eb660",
+    "bvp-B1-s2-7b3eb660",
+    "bvp-B1-s3-7b3eb660",
+    "bvp-B1-s4-7b3eb660",
+    "bvp-B2-s0-1acfc652",
+    "bvp-B2-s1-1acfc652",
+    "bvp-B2-s2-1acfc652",
+    "bvp-B2-s3-1acfc652",
+    "bvp-B2-s4-1acfc652",
+    "bvp-B3-s0-d351fa87",
+    "bvp-B3-s1-d351fa87",
+    "bvp-B3-s2-d351fa87",
+    "bvp-B3-s3-d351fa87",
+    "bvp-B3-s4-d351fa87"
+  ]
+}

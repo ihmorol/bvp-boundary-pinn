@@ -91,3 +91,7 @@ The dry runs check that the four-arm figures (FB4, FB5, FB7) lay out correctly; 
 ```bash
 uv run python -m bvp_pinn.evaluation.plots --campaign P4
 ```
+
+## 7. Diagnosis figures after the campaign (2026-12-04)
+
+The campaign P4 results raised questions these figures do not answer: why φ(0) is the worst wall value, whether a run can judge itself, where the time goes. [tools/diagnose_campaign.py](../../tools/diagnose_campaign.py) builds FD1 to FD9 in `results/P4/diagnosis/` from the saved run files, each in the form of a figure from the same papers where one exists (NTK paper Fig. 8a for the weight trajectory, pitfalls report Fig. 5 for error against time, Acta Numerica survey for loss against error, and the papers above). The list, the findings and the sources are in [CAMPAIGN_RESULTS_2026-12-04.md](../reviews/CAMPAIGN_RESULTS_2026-12-04.md) section 3.

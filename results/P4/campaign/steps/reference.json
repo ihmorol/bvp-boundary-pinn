@@ -1,0 +1,41 @@
+{
+  "step": "reference",
+  "finished": "2026-11-27T12:51:12",
+  "seconds": 342.2,
+  "branches": [
+    "A",
+    "B"
+  ],
+  "deflation_roots": 2,
+  "target": "locked-branchA-L20-tol1e-08",
+  "wall_values": {
+    "ch1_0": -2.008734673471387,
+    "f2_0": -4.2032976026770665,
+    "f_0": 0.08587059159369333,
+    "f_L": 0.19317373676283292,
+    "g1_0": -2.87130230009455,
+    "g_0": 1.2609892808031198,
+    "ph1_0": 3.778306030122506,
+    "phi_0": -0.12015496058592198,
+    "th1_0": -1.2594353433741687,
+    "theta_0": 0.25018528939671947
+  },
+  "checks": {
+    "G3_far_field_pass": false,
+    "G3_fixed_L_pass": true,
+    "V10_pass": true,
+    "V12_pass": true,
+    "V4_tol_two_tightest": true,
+    "V5_chi_slope_change_two_largest_L": 0.27224197827419444,
+    "V5_core_L_independent": false,
+    "V5_core_change_to_largest_L": 0.0009848764682762064,
+    "V5_core_change_to_next_L": 0.0003903041357709105,
+    "V6_scan_guesses_in_branch": 25,
+    "V7_max_abs_bc": 4.440892098500626e-16,
+    "V7_pass": true,
+    "V8_pass": true,
+    "V9_min_thermal_coefficient": 0.1427111050123625,
+    "far_decay_exponent_m": 0.23901840698247268,
+    "far_field_valid": true
+  }
+}

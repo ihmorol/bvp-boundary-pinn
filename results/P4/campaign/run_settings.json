@@ -1,0 +1,32 @@
+{
+  "out_dir": "/content/drive/MyDrive/bvp-boundary-pinn/main-run-P4",
+  "device": "auto",
+  "jobs": "auto",
+  "arms": null,
+  "seeds": null,
+  "campaign_name": null,
+  "pinn_common": {
+    "n_points": 2000,
+    "n_monitor": 1000,
+    "width": 40,
+    "depth": 4,
+    "adam_steps": 20000,
+    "lr": 0.001,
+    "lr_end": 0.0001,
+    "lbfgs_iters": 5000,
+    "lm_iters": 260,
+    "windows": [
+      0.0,
+      0.5,
+      2.0,
+      6.0,
+      20.0
+    ]
+  },
+  "run_tests": true,
+  "smoke_test": true,
+  "measure_timing": true,
+  "classical_repeats": 5,
+  "session_hours": 4.5,
+  "session_start": 1796359283.0722835
+}

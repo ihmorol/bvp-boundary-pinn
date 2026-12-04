@@ -1,0 +1,38 @@
+{
+  "step": "timing-cpu",
+  "finished": "2026-12-02T13:54:11",
+  "seconds": 157.2,
+  "device": "cpu",
+  "measured": {
+    "B0": {
+      "arm": "B0",
+      "device": "cpu",
+      "threads": 1,
+      "n_points": 2000,
+      "width": 40,
+      "depth": 4,
+      "torch": "2.15.0+cpu",
+      "jets_full_step_s": 0.13853845049993652,
+      "lm_step_s": 28.040195184999902
+    },
+    "B1": {
+      "arm": "B1",
+      "device": "cpu",
+      "threads": 1,
+      "n_points": 2000,
+      "width": 40,
+      "depth": 4,
+      "torch": "2.15.0+cpu",
+      "jets_full_step_s": 0.1934718334999843,
+      "lm_step_s": 36.39347851599996
+    }
+  },
+  "hours_per_run": {
+    "B0": 3.07,
+    "B1": 4.09,
+    "B2": 3.07,
+    "B3": 3.07
+  },
+  "campaign_hours": 66.5712256245893,
+  "wall_hours": 33.28561281229465
+}
