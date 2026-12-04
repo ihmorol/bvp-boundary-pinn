@@ -1,0 +1,520 @@
+% Journal draft: five-field boundary-layer problem solved with a PINN.
+% Build: latexmk -pdf main.tex   (figures come from ../../reference/figures and figures/)
+% Writing rule: AGENTS.md section 1. No em or en dashes in prose; ranges are written with "to".
+\documentclass[5p,times,sort&compress]{elsarticle}
+
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,calc}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+
+\graphicspath{{figures/}{../../reference/figures/}}
+
+\newcommand{\pend}{\textcolor{gray}{pending}}
+\newcommand{\armS}{\textsf{Single}}
+\newcommand{\armW}{\textsf{Split}}
+\newcommand{\armP}{\textsf{Staged-P}}
+\newcommand{\armQ}{\textsf{Staged-S}}
+
+\journal{a journal to be chosen (draft for internal review)}
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{Physics-informed neural network for micropolar bio-nanofluid flow over a curved stretching surface with a magnetic dipole: exact boundary conditions and a reference-free error estimate}
+
+\author{Author list and order to be agreed with the supervisor}
+\address{Affiliations to be added}
+
+\begin{abstract}
+Similarity reductions turn many boundary-layer flows into coupled ordinary differential equations on a half line, and physics-informed neural networks (PINNs) are now often used to solve them. The studies we reviewed cut the domain at a fixed length, add the boundary conditions as penalty terms, and report one wall quantity against an earlier paper. We study a harder case where these shortcuts fail: a micropolar bio-nanofluid flow over a curved surface with a magnetic dipole, reduced to five coupled fields with a fourth-order flow equation, twelve boundary conditions, including a nonlinear radiation condition, and 22 fixed parameter values. We first build a classical reference with three independent solvers. It shows that the temperature and concentration decay only as a power of $\eta$, so setting them to zero at $\eta=10$ shifts the wall values by up to 5\%; asymptotic far conditions at $L=20$ bring this error to about $2\times10^{-4}$. It also finds two solution branches, of which only one decays. We then build all twelve conditions into the network output with a functional-connections layer, write every derivative up to fourth order in one forward pass, scale each residual by a fixed power of the distance from the wall, and train with Adam, L-BFGS and Levenberg-Marquardt. Each run is accepted or rejected without the reference, by one Newton step of an independent box scheme and a check of the far tail. In two pilot seeds trained from scratch, the single-network PINN matched the reference wall values to within $4\times10^{-4}$ (relative), except $\phi(0)$ in one seed ($6.2\times10^{-3}$). Pilot runs with small loss but wrong far tails were rejected by the same test. A pre-registered comparison of four ways to split the domain, five seeds each, is specified; its results are pending.
+\end{abstract}
+
+\begin{keyword}
+physics-informed neural networks \sep micropolar bio-nanofluid \sep curved stretching surface \sep magnetic dipole \sep hard boundary constraints \sep asymptotic boundary conditions \sep a posteriori error estimate
+\end{keyword}
+
+\end{frontmatter}
+
+% ---------------------------------------------------------------------------
+\section{Introduction}
+\label{sec:intro}
+
+Boundary-layer flows over stretching sheets and curved surfaces are a large and active topic in heat and mass transfer. A similarity transformation reduces the partial differential equations to a small set of ordinary differential equations in one variable $\eta$, the distance from the wall, with conditions at the wall and at infinity \citep{Rosca2015,Naveed2016,Kumar2023}. The quantities of interest, such as skin friction and heat flux, are derivatives at the wall. They depend on the whole solution, including its far tail.
+
+These problems are usually solved with shooting or collocation codes such as \texttt{bvp4c}. In recent years many authors have solved them with PINNs instead \citep{SoltaniMotlagh2026,Daraz2026,Khan2026,Endalew2026}. A PINN represents the unknown fields by a neural network and trains it to make the equation residuals small at chosen points, with no solution data \citep{Raissi2019,Karniadakis2021,Cuomo2022}. The appeal is plain: one code handles any nonlinear system, and the trained network can be read at any $\eta$.
+
+The published PINN studies in this family share a pattern. The domain is cut at a fixed length, for example $\eta_\infty=7$ \citep{SoltaniMotlagh2026} or $L=12$ \citep{Endalew2026}, and no study checks that the wall values stop changing when the cut moves. Pantokratoras \citep{Pantokratoras2009} found classical boundary-layer studies whose domain was too short, which corrupts the wall shear and heat transfer; the same risk applies to a PINN. The boundary conditions are added as penalty terms with hand-picked weights. Validation is one wall quantity against an earlier paper, often in a limiting case \citep{SoltaniMotlagh2026}. These choices work for the smooth third-order problems in those papers. They give no way to tell whether a PINN answer is right when no reference exists.
+
+Three difficulties sit behind this question, and our problem has all of them. The first is the far field. If a field decays only as a power of $\eta$ rather than exponentially, a zero value at a finite cut is the wrong condition, and the error does not go away with training. Lentini and Keller \citep{Lentini1980} gave the classical cure: impose conditions at the cut that keep only the decaying solutions. None of the PINN studies we read does this.
+
+The second difficulty is training. PINN losses combine terms of very different sizes, and the gradients of the large terms swamp the small ones \citep{Wang2021grad,Wang2022ntk}. Krishnapriyan et al. \citep{Krishnapriyan2021} showed that the cause is the optimization, not the size of the network, and that loss weights alone do not rescue a stiff case. Our wall carries coefficients near 250, a fourth derivative and a thin layer where $f'$ falls from 0.39 to 0.10 within $\eta=0.2$, while the temperature tail is still $0.07$ at $\eta=20$. Penalty terms for the boundary conditions add more competition. Exact constructions remove the boundary terms from the loss \citep{Lagaris1998,Sukumar2022,Berrone2023}, and the theory of functional connections (TFC) extends them to linear conditions on derivatives and to conditions that couple two points \citep{Mortari2017,Leake2020,Schiassi2021}. Augmented Lagrangian methods are the main soft alternative \citep{Son2023,Lu2021hpinn,Rowan2025}. None of the studies we found treats nonlinear conditions that couple several fields at the wall, which is what our radiation and flux conditions do. The choice of optimizer also matters. L-BFGS after Adam is common \citep{Rathore2024,Cuomo2022}, and quasi-Newton and second-order methods can cut the error by orders of magnitude \citep{Kiyani2025,Urban2025}.
+
+The third difficulty is that a small loss is not a small error. The error of a PINN cannot be computed during training, and functions with a tiny residual and a large error exist \citep{DeRyck2024}. Residuals can be small at the training points and large between them \citep{Andersen2026}. Careful comparisons with classical solvers found PINNs slower and less accurate on standard problems \citep{Grossmann2024,Chuang2022}. So a PINN study needs a reference to test against, and a way to judge its runs that does not use that reference. Otherwise the reference ends up choosing the run.
+
+A last design choice is how to cover the domain. Domain decomposition trains one network per subdomain with continuity terms between them \citep{Jagtap2020}. Sequential methods train one network on a growing domain and keep what it learned on earlier parts, either by keeping the residual there \citep{Wight2021} or by matching its own earlier outputs \citep{Mattey2022,Penwarden2023}. The sequential methods were built for time-dependent problems, where information flows one way. In a two-point boundary value problem it flows from both ends, and it is not clear whether they help.
+
+In this paper we take one fixed hard problem and ask what it takes to get a PINN answer we can trust, and how to know it without a reference. The problem is a micropolar bio-nanofluid flow over a curved stretching surface with a magnetic dipole in a porous medium. Its similarity form has five fields $f,g,\theta,\phi,\chi$ with derivative orders $(4,2,2,2,2)$, twelve boundary conditions and 22 parameter values, all fixed by the model's authors. We do not change the equations, the conditions or the values at any point, not even as a stepping stone. Only the way they are imposed and solved changes. Our contributions are the following.
+\begin{enumerate}
+\item A verified reference for the fixed case. Three independent discretizations agree to about $10^{-10}$. A far-field analysis shows that $\theta$ and $\phi$ decay as powers of $\eta$, that asymptotic far conditions are needed, that only one of two solution branches decays, and that the microorganism equation as printed has no decaying solution.
+\item An exact output layer that satisfies all twelve conditions for any network weights, including the three nonlinear ones, by building them in a fixed order so that each nonlinear target becomes a known number.
+\item A training path that reached the reference from scratch. It uses a log input map, a fixed residual scale in powers of $\eta+\kappa$, Taylor-mode derivatives, and three optimizer stages (Adam, L-BFGS, Levenberg-Marquardt) on two scales. A ladder of pilot runs shows which step fixed which failure.
+\item A rule that accepts or rejects a run without the reference, using one Newton step of an independent box scheme and a fit of the far tail.
+\item A pre-registered comparison of four ways to cover the domain (one network, separate window networks, and two sequential forms), five paired seeds each, with every run reported.
+\end{enumerate}
+
+Section~\ref{sec:problem} states the problem. Section~\ref{sec:reference} builds the reference and settles the far field. Section~\ref{sec:pinn} describes the PINN, and Section~\ref{sec:arms} the training arms and the acceptance rule. Section~\ref{sec:results} gives the results, Section~\ref{sec:discussion} the limits, and Section~\ref{sec:conclusions} concludes.
+
+% ---------------------------------------------------------------------------
+\section{The boundary value problem}
+\label{sec:problem}
+
+The model describes an incompressible micropolar nanofluid with motile microorganisms over an elastic curved surface stretching along a semicircular arc. A magnetic dipole acts on the fluid, the medium is porous, and the wall has velocity slip, convective heating with nonlinear radiation, a blowing term and zero nanoparticle flux. The momentum, microrotation, energy, nanoparticle and microorganism equations are reduced with the similarity transformation of Kumar et al. \citep{Kumar2023}, and the dipole follows Andersson and Valnes \citep{Andersson1998}. The unknowns are the stream function $f$, the microrotation $g$, the temperature $\theta$, the nanoparticle volume fraction $\phi$ and the microorganism density $\chi$, all functions of $\eta\ge0$. Primes denote $d/d\eta$.
+
+We write $q=\eta+\kappa$, $h=\eta+b$, $c=\theta_w-1$ and $A=1+c\,\theta$. The unsteadiness parameter is $\delta^*=0$ for the case studied, so every term it multiplies vanishes and the problem is steady. With that, the five equations are
+\begin{align}
+&(1+\Delta)\Big(f''''+\frac{2f'''}{q}-\frac{f''}{q^2}+\frac{f'}{q^3}\Big)
++\frac{\kappa}{q}(ff'''-f'f'') \nonumber\\
+&\quad+\frac{\kappa}{q^2}(ff''-f'^2)-\frac{\kappa}{q^3}ff'
+-\frac{1}{Da}\Big(f''+\frac{f'}{q}\Big) \nonumber\\
+&\quad-\Delta\Big(g''+\frac{g'}{q}\Big)
+-\frac{2\beta_m}{h^4}\Big[\Big(\frac1q-\frac4h\Big)\theta+\theta'\Big]=0, \label{eq:f}\\[3pt]
+&\Big(1+\frac{\Delta}{2}\Big)\Big(g''+\frac{g'}{q}\Big)
+-\Delta B\Big(f''+\frac{f'}{q}+2g\Big) \nonumber\\
+&\quad-\frac{\kappa}{q}(f'g-fg')=0, \label{eq:g}\\[3pt]
+&\frac{1}{Pr}\Big(\theta''+\frac{\theta'}{q}\Big)
++\frac{Nr}{Pr}\Big(\frac{A^3\theta'}{q}+3cA^2\theta'^2+A^3\theta''\Big)
++\frac{\kappa}{q}f\theta' \nonumber\\
+&\quad+\frac{Nt}{Pr}\theta'^2+\frac{Nb}{Pr}\theta'\phi'
++\frac{2\beta_m\lambda_m(\theta-\epsilon)}{Pr\,h^3}\Big[\frac{\kappa f}{q}\Big(1-\frac{2}{h^2}\Big)-\frac{2f'}{h}\Big]=0, \label{eq:theta}\\[3pt]
+&\frac{1}{Le\,Pr}\Big(\phi''+\frac{\phi'}{q}\Big)
++\frac{Nt}{Le\,Pr\,Nb}\Big(\theta''+\frac{\theta'}{q}\Big)
++\frac{\kappa}{q}f\phi'=0, \label{eq:phi}\\[3pt]
+&\frac{1}{Lb}\Big(\chi''+\frac{\chi'}{q}\Big)
++\frac{\kappa}{q}f\phi
++\frac{Pe}{Pr}\big(\chi\phi''+\chi'\phi'\big)=0. \label{eq:chi}
+\end{align}
+We call the left sides $R_1$ to $R_5$. The conditions at the wall are
+\begin{align}
+&\text{B1: } f'(0)=1+N_1\big(f''(0)-f'(0)/\kappa\big), \nonumber\\
+&\text{B2: } f(0)=\frac{f_w}{Pr\,Le}\,\phi'(0),\qquad \text{B3: } g(0)=-\ell f''(0), \nonumber\\
+&\text{B4: } -\theta'(0)=Bi\,(1-\theta(0))+\frac{Rd}{c}\big(\theta_w^4-A(0)^4\big), \nonumber\\
+&\text{B5: } \phi'(0)+\frac{Nt}{Nb}\theta'(0)=0,\qquad \text{B6: } \chi(0)=1, \label{eq:wallbc}
+\end{align}
+and far from the wall
+\begin{equation}
+\text{B7 to B12: } f',\ f'',\ g,\ \theta,\ \phi,\ \chi\ \to 0 \quad\text{as } \eta\to\infty. \label{eq:farbc}
+\end{equation}
+B4 is nonlinear in $\theta(0)$. B2 and B5 couple $f$, $\theta$ and $\phi$ at the wall; together they give $f(0)=-f_wNt\,\theta'(0)/(Pr\,Le\,Nb)$, which is a consequence and not an extra condition. Nothing fixes $f''(0)$, $\theta(0)$ or $\phi(0)$: they are results.
+
+Table~\ref{tab:params} lists the 22 parameter values. They were supplied by the model's authors and are used exactly as given; the code refuses to run if the case file differs from the locked copy by a single byte. The wall makes the problem stiff. With $\kappa=b=0.2$, the dipole coefficient $2\beta_m/h^4$ is 250 at $\eta=0$, and $1/q^3$ is 125. The coefficient of $\theta''$ in Eq.~\eqref{eq:theta} is $(1+Nr A^3)/Pr$, which depends on the solution; along the computed solution it stays above 0.143.
+
+\begin{table}[t]
+\centering
+\caption{The fixed case. All 22 values come from the model's authors and are never changed. $\delta^*=0$ makes the problem steady.}
+\label{tab:params}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Symbol & Value & Symbol & Value\\
+\midrule
+$\Delta$ (micropolar) & 0.5 & $Pr$ & 8.8\\
+$B$ (microinertia) & 0.5 & $Le$ & 1\\
+$Da$ (from $M=1/Da=5$) & 0.2 & $Nr$ & 0.5\\
+$\kappa$ (curvature) & 0.2 & $Nt$ & 0.3\\
+$\delta^*$ (unsteadiness) & 0 & $Nb$ & 0.1\\
+$\theta_w$ & 0.2 & $Lb$ & 1\\
+$\lambda_m$ & 0.5 & $Pe$ & 2\\
+$\beta_m$ (dipole) & 0.2 & $N_1$ (slip) & 0.1\\
+$\epsilon$ & 0.1 & $Bi$ & 1\\
+$b$ (dipole distance) & 0.2 & $Rd$ & 1\\
+$\ell$ & 0.3 & $f_w$ & 0.2\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For the reference solvers the system is written in first-order form with twelve states $z=(f,f',f'',f''',g,g',\theta,\theta',\phi,\phi',\chi,\chi')$. The highest derivatives $H=(f'''',g'',\theta'',\phi'',\chi'')$ enter linearly, so the equations take the form $R=MH+r_0(z)$ with a triangular matrix $M$ whose diagonal is $(1+\Delta,\,1+\Delta/2,\,(1+NrA^3)/Pr,\,1/(Le\,Pr),\,1/Lb)$. Solving $MH=-r_0$ gives $z'=F(\eta,z)$. One transcription of Eqs.~\eqref{eq:f} to \eqref{eq:chi} and the conditions is shared by the reference and the PINN. It is checked against a separate SymPy transcription and against the source page term by term.
+
+% ---------------------------------------------------------------------------
+\section{The reference and what the problem asks at infinity}
+\label{sec:reference}
+
+A reference is only useful if it solves the same problem as the PINN and if that problem has the answer we think it has. We therefore began with the far field.
+
+Once $f'$, $f''$ and $g$ have died out (they decay like $e^{-0.65\eta}$), $f$ tends to a constant $f_\infty$. Every convective term in Eqs.~\eqref{eq:theta} and \eqref{eq:phi} carries a factor $1/q$, and with $\delta^*=0$ nothing else remains. Dropping quadratic terms, Eq.~\eqref{eq:theta} becomes $q\theta''+(1+m)\theta'=0$, so
+\begin{equation}
+\theta\sim C\,q^{-m},\qquad \phi\sim E\,q^{-m_p}+P\,q^{-m}, \label{eq:tails}
+\end{equation}
+with $m=Pr\,\kappa f_\infty/(1+Nr A^3)$ and $m_p=Le\,Pr\,\kappa f_\infty$. The decay is a power of $\eta$, not an exponential. Setting $\theta(L)=\phi(L)=0$ at a finite $L$ then forces a wrong solution: the tail is bent down to zero, and the error moves to the wall. Following Lentini and Keller \citep{Lentini1980}, we replace B10 and B11 at $\eta=L$ by the conditions that keep only the decaying solutions of Eq.~\eqref{eq:tails}:
+\begin{equation}
+\theta'(L)=-\frac{m\,\theta(L)}{L+\kappa},\qquad
+\phi'(L)=-\frac{m_p\,\phi(L)-\tfrac{Nt}{Nb}\,m\,\theta(L)}{L+\kappa}, \label{eq:asym}
+\end{equation}
+with $m$ and $m_p$ computed from $f(L)$ and $A$ at $\theta(L)$. These two conditions are nonlinear, because $m$ depends on $f(L)$ and $\theta(L)$; with B4 they are the three nonlinear conditions of the problem as solved. B7, B8, B9 and B12 are imposed as zero values at $L$. The same set is used by every solver and by the PINN, so the comparison is like for like. Equation~\eqref{eq:asym} needs $m>0$; otherwise $\theta$ cannot decay at all.
+
+Two more facts follow from the far-field analysis. First, $f'=C/q$ solves the homogeneous Eq.~\eqref{eq:f}, so B7 and B8 alone allow a family of solutions; we take the bounded member $C=0$, which B7 and B8 at a finite $L$ select. On the computed solution $(\eta+\kappa)f'$ falls from $3\times10^{-4}$ at $\eta=10$ to $10^{-6}$ at $\eta=18$. Second, Eq.~\eqref{eq:chi} as printed has no convection term in $\chi$. Its source term $\kappa f\phi/q$ with $\phi\sim q^{-m}$ drives $\chi$ to grow like $q^{1-m}$, so $\chi\to0$ cannot be met as $\eta\to\infty$. We keep the equation as given and impose $\chi(L)=0$ at $L=20$; $\chi'(0)$ then depends on $L$ and has no limit.
+
+The primary solver is SciPy's \texttt{solve\_bvp}, a fourth-order collocation method with residual control \citep{Kierzenka2001}, run down to a tolerance of $10^{-8}$ on a mesh it refines itself. Two independent solvers check it. A multiple-shooting Runge-Kutta solver (DOP853, 40 segments, relative tolerance $10^{-11}$) starts from its own smooth guess. A C++ box scheme \citep{Keller1968} with Newton iteration runs on five meshes from 401 to 6\,401 nodes, which gives Richardson values and an observed order. A branch scan from 48 starting guesses, a second family of 330 starts, and a deflated Newton search \citep{Farrell2015} from 52 starts look for other solutions. Deflation removes each solution already found, so Newton cannot return to it. None of these searches changes a parameter value.
+
+The reference is exported on a fixed grid of 4\,001 points with all twelve states and the five highest derivatives. It is used to test the PINN after training. It is never used as training data, never used to pick a run, and the training code cannot import it; a test checks every training file for this.
+
+% ---------------------------------------------------------------------------
+\section{The physics-informed network}
+\label{sec:pinn}
+
+Figure~\ref{fig:pipeline} shows the whole method. The network has one input, $\eta$, and five outputs. The parameters are fixed numbers inside the equations, never inputs. All twelve boundary conditions are built into the output, so the loss contains only the equations.
+
+\begin{figure*}[t]
+\centering
+\footnotesize
+\begin{tikzpicture}[
+  box/.style={draw=black!55, rounded corners=2pt, fill=#1, align=center, inner sep=3pt, minimum height=11mm, text width=24mm},
+  box/.default=blue!6,
+  arr/.style={-{Stealth[length=2mm]}, thick, black!70},
+  lab/.style={font=\scriptsize\itshape, black!70}]
+\node[box] (pts) {Points $\eta_j$\\2\,000 train, 1\,000 monitor\\packed at the wall};
+\node[box, right=4mm of pts] (map) {Log input map\\$x=2\frac{\ln(1+\eta/0.1)}{\ln 201}-1$};
+\node[box, right=4mm of map] (net) {tanh network\\$4\times40$, five outputs\\+ smooth start profile};
+\node[box=orange!10, right=4mm of net] (tfc) {Exact layer\\B1 to B12 hold\\for any weights};
+\node[box, right=4mm of tfc] (jet) {Taylor jets\\$f$ to $f''''$; $g,\theta,\phi,\chi$\\to second order};
+\node[box=green!8, right=4mm of jet] (loss) {Loss $J$\\scaled $R_1$ to $R_5$\\no reference data};
+\draw[arr] (pts) to (map); \draw[arr] (map) to (net); \draw[arr] (net) to (tfc);
+\draw[arr] (tfc) to (jet); \draw[arr] (jet) to (loss);
+\node[box=green!8, below=9mm of loss] (adam) {Adam\\20\,000 steps\\log scale};
+\node[box=green!8, left=4mm of adam] (lbfgs) {L-BFGS\\5\,000 iterations\\log scale};
+\node[box=green!8, left=4mm of lbfgs] (lm) {Levenberg-Marquardt\\260 steps\\balanced scale};
+\node[box=yellow!15, left=4mm of lm] (acc) {Accept or reject\\far decay, tail fit,\\Newton-step estimate};
+\node[box=gray!12, left=4mm of acc] (test) {Test against\\reference A\\(after all runs)};
+\node[box=cyan!8, left=4mm of test] (ref) {Reference A\\three solvers\\never in training};
+\draw[arr] (loss) to (adam); \draw[arr] (adam) to (lbfgs); \draw[arr] (lbfgs) to (lm);
+\draw[arr] (lm) to (acc); \draw[arr] (acc) to (test); \draw[arr] (ref) to (test);
+\node[lab, below=0.5mm of lbfgs.south east, anchor=north] {each refine stage undone if the monitor loss rises};
+\end{tikzpicture}
+\caption{The method. Top row: one training step, run on all points at once. Bottom row: the optimizer stages, the acceptance rule, which uses no reference, and the final test. The classical reference enters only in the last box.}
+\label{fig:pipeline}
+\end{figure*}
+
+\textit{Points and input map.} Training points come from stratified sampling of $s\in[0,1]$, stretched by $\eta=L(e^{5s}-1)/(e^5-1)$, so that about 31\% of the 2\,000 points lie in the wall layer $[0,0.5]$. A second set of 1\,000 monitor points is drawn the same way. It never enters a gradient. Before the network, $\eta$ is mapped to $x=2\ln(1+\eta/0.1)/\ln(1+L/0.1)-1\in[-1,1]$. With this map the wall layer $[0,0.5]$ takes 34\% of the input range, against 2.5\% for a linear map.
+
+\textit{Network and start.} The network is a fully connected tanh network with four hidden layers of 40 units and 5\,205 weights, run in double precision. Under it we add a fixed smooth profile, the same analytic starting guess the reference solvers use ($f=0.0205+0.625(1-e^{-\eta})$, $g=0.1875e^{-\eta}$, $\theta=0.3e^{-\eta}$, $\phi=-0.9e^{-\eta}$, $\chi=e^{-\eta}$), and set the last layer to zero at the start. The untrained PINN therefore starts from a decaying profile with a warm wall. This profile uses only the fixed values, never the reference solution.
+
+\textit{Exact boundary conditions.} Let $N(\eta)$ be one raw output and $C_j$ the linear rule that reads condition $j$ (a value or a derivative at one end, or a combination such as $(1+N_1/\kappa)f'(0)-N_1f''(0)$ for B1). In the TFC form \citep{Mortari2017} the constrained output is
+\begin{equation}
+u(\eta)=N(\eta)+\sum_j\psi_j(\eta)\,\big(t_j-C_j[N]\big),\qquad C_i[\psi_j]=\delta_{ij}, \label{eq:tfc}
+\end{equation}
+so $C_i[u]=t_i$ for every $i$ and every network. The shapes $\psi_j$ are combinations of supports $d^n e^{-d/0.5}$ with $d=\eta$ at the wall and $d=L-\eta$ at the far end, made to satisfy $C_i[\psi_j]=\delta_{ij}$ by inverting a small matrix once. A wall shape is $6\times10^{-6}$ at $\eta=6$, so each correction stays near its own end. Any function that meets all twelve conditions can be represented: set $N$ to it and every correction vanishes.
+
+The nonlinear conditions fit Eq.~\eqref{eq:tfc} once their targets are known numbers. We keep $\theta(0)$, $\phi(0)$, $\theta(L)$ and $\phi(L)$ as the network gives them, by adding rows with zero miss, and build the rest in one fixed order. B4 turns the kept $\theta(0)$ into a target for $\theta'(0)$, written in the stable form $-\theta'(0)=Bi(1-\theta_0)+Rd\,(1-\theta_0)(\theta_w+A_0)(\theta_w^2+A_0^2)$ that avoids subtracting two close quartics. B5 then gives $\phi'(0)$, and B2 gives $f(0)$. Then $f$ is built with B1, B7 and B8, which yields $f''(0)$ and $f(L)$. From these, B3 gives $g(0)$, and Eq.~\eqref{eq:asym} gives $\theta'(L)$ and $\phi'(L)$. Each step uses only values already fixed, so one pass is enough. In every run all twelve conditions hold to about $10^{-15}$. The literature we found covers exact linear conditions, including derivative and two-point ones \citep{Mortari2017,Sukumar2022,Berrone2023}; the ordered construction for coupled nonlinear conditions is our own.
+
+\textit{Derivatives.} The residuals need $f''''$. Nested automatic differentiation costs about four times more per extra order; at order four and 2\,000 points it took 1\,682\,ms against 77\,ms for forward Taylor-mode propagation \citep{Griewank2008,Bettencourt2019}. With one input, each layer can pass the value and its first four derivatives together: a linear layer applies the same matrix to each order, and tanh uses the chain rule to fourth order. The input map, the start profile and the correction shapes have exact derivatives. The weight gradient is still one ordinary backward pass, and a test checks values and gradients against nested autograd to $10^{-11}$.
+
+\textit{Residual scale and loss.} Near the wall the residual terms are of size $10^3$; far out they are tiny. A plain mean square trains the wall and leaves the slow tail almost free. We multiply each residual by a fixed weight that depends only on $\eta$ and the fixed values. The log scale, $s_k=q^{n_k}$ with $n=(4,2,2,2,2)$, is the equation written in the variable $\ln q$: each $d/d\eta$ brings a factor $1/q$, which the scale cancels. The balanced scale is equal near the wall but stops growing where the far-field balance of Eqs.~\eqref{eq:f} and \eqref{eq:g} takes over:
+\begin{equation}
+s_1=\frac{q^4}{1+c_1q^2},\quad s_2=\frac{q^2}{1+c_2q^2},\quad s_{3,4,5}=q^2, \label{eq:scale}
+\end{equation}
+with $c_1=(1/Da)/(1+\Delta)=10/3$ and $c_2=2\Delta B/(1+\Delta/2)=0.4$. Neither scale moves the zeros of the residuals. The loss is
+\begin{equation}
+J=\frac1N\sum_{j=1}^{N}\sum_{k=1}^{5}\big(s_k(\eta_j)\,R_k(\eta_j)\big)^2 . \label{eq:loss}
+\end{equation}
+It has no boundary term and no reference data.
+
+\textit{Optimizers.} Training runs in three stages on the same points. Adam takes 20\,000 steps on the log scale with a learning rate falling from $10^{-3}$ to $10^{-4}$. L-BFGS then takes up to 5\,000 iterations on the log scale, with history 50 and a strong Wolfe line search. Levenberg-Marquardt takes 260 steps on the balanced scale. It treats $J$ as $\|r\|^2$, with $r$ the vector of scaled residuals, and solves $(K^\top K+\mu I)h=-K^\top r$ with $K=\partial r/\partial w$. The damping $\mu$ follows Nielsen's rule \citep{Madsen2004}. $K$ has 10\,000 rows and 5\,205 columns; we build it point by point and solve the normal equations by Cholesky factorization. After each refine stage the monitor loss is compared with its value before the stage, and the stage is undone if it rose. A non-finite value stops the run, and the stop is kept as a result, as in the benchmark practice of \citep{Hao2024}. Section~\ref{sec:results} shows why the scale changes between stages.
+
+% ---------------------------------------------------------------------------
+\section{Training arms, acceptance and evaluation}
+\label{sec:arms}
+
+The arms differ only in how the network covers $[0,L]$ and in the order the domain is trained (Table~\ref{tab:arms}). They use the same points, the same seeds 0 to 4 paired across arms, the same total of 20\,000 Adam steps, and the same refine chain on the full problem, so all arms end on the same objective with the same optimizer. The windows are $[0,0.5]$, $[0.5,2]$, $[2,6]$ and $[6,20]$, smaller near the wall.
+
+\begin{table}[t]
+\centering
+\caption{The four training arms. Every arm imposes all twelve conditions exactly at every step. Code identifiers in brackets.}
+\label{tab:arms}
+\small
+\begin{tabular}{@{}L{16mm}L{62mm}@{}}
+\toprule
+Arm & Structure and extra loss term\\
+\midrule
+\armS{} (B0) & One network on $[0,20]$, all points at once. No extra term.\\
+\armW{} (B1) & One network per window, trained together \citep{Jagtap2020}. The first network carries the wall conditions and the last the far ones. Penalty on the jumps of the twelve states at the window edges, weighted by gradient norms \citep{Wang2023guide}.\\
+\armP{} (B2) & One network, windows added from the wall outward. Stage $k$ trains the residual on the new window and keeps it on earlier windows (physics replay) \citep{Wight2021}.\\
+\armQ{} (B3) & As \armP{}, but earlier windows are held to the network's own frozen outputs (self replay) \citep{Mattey2022}.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Plain marching from the wall is not an option. Both ends carry conditions, and a perturbation of the wall values grows by a factor of about $6\times10^5$ by $\eta=6$ when the equations are integrated outward. The staged arms therefore keep the far conditions built in from the first stage; only the residual points grow. After its last stage \armP{} has the same objective as \armS{}, so any difference between them comes from the training path.
+
+\textit{Acceptance without the reference.} A run is accepted only if training finished, the far field decays ($m>0$ and $m_p>0$), the fit $\theta\approx C_1+C_2q^{-m}$ on $[10,20]$ has $|C_1|/\max\theta\le0.05$, all twelve condition errors are below $10^{-8}$, and a Newton-step error estimate is below $10^{-3}$. The tail fit matters because a constant added to $\theta$ far out has almost no residual in Eqs.~\eqref{eq:theta} and \eqref{eq:phi}, so a small loss can hide it. The estimate evaluates the trained network on a 3\,201-node mesh packed at the wall and takes one Newton step of the C++ box scheme from those states:
+\begin{equation}
+J_h\,\delta z=R_h(z_{\mathrm{PINN}}),\qquad \delta z\approx z_{\mathrm{PINN}}-z_{\mathrm{exact}} . \label{eq:newton}
+\end{equation}
+Near the solution the step equals the error to first order, which is the idea of defect correction. The score is the largest relative $|\delta z_k(0)|/|z_k(0)|$ over $f''(0)$, $\theta(0)$, $\theta'(0)$ and $\phi'(0)$. The estimate has a floor: on an exact \texttt{solve\_bvp} solution the step is $4\times10^{-6}$ to $7.5\times10^{-5}$ relative at the wall, the box scheme's own error on this mesh. The engine reads only the locked case file. The rule was fixed before any campaign run, a seed is never re-run for a better result, and rejected runs stay in every table.
+
+\textit{Evaluation.} After all runs, each run is compared with reference A on the reference's 4\,001 points: relative $L^2$ and largest absolute errors of every field and derivative, the wall values, the mean square of each residual and each condition error. For the staged arms we record the error on each window after each stage, to see whether earlier windows are kept. Cost is the wall time split by stage, against the \texttt{solve\_bvp} time on the same machine. One arm is said to beat another only if it does so in all five paired seeds; otherwise we report no consistent effect.
+
+% ---------------------------------------------------------------------------
+\section{Results}
+\label{sec:results}
+
+\subsection{The reference}
+
+The branch scan found two solutions. From 48 guesses, 25 reached branch A, 20 reached branch B and 3 failed. The 330 extra starts and the deflated search (105 Newton runs) found the same two and no third. A finite search is not a proof that no other branch exists. Branch B has $f_\infty=-0.0036$ and so $m=-0.006$: its $\theta$ cannot decay, and it is not a solution of the problem at infinity. Branch A has $m=0.239$, and the measured slope of $\log|\theta'|$ against $\log q$ at large $\eta$ is $-1.25$, against a predicted $-1.23$ to $-1.24$. Branch A is the target.
+
+Table~\ref{tab:ref} gives the wall values of branch A and their error bars, and Fig.~\ref{fig:profiles} the profiles. The three solvers agree. Runge-Kutta shooting and collocation differ by at most $2.8\times10^{-10}$ relative over all twelve states, and the box scheme matches the wall values to $2.7\times10^{-10}$ with an observed order of 2.00. The finest-grid convergence index is below $5\times10^{-7}$ for every wall value. Ten of the twelve conditions are met exactly and two to $10^{-16}$. These numbers show that the discrete problem is solved; they do not show that the printed equations are physically right, and we make no such claim.
+
+\begin{table}[t]
+\centering
+\caption{Branch A wall values at $L=20$ with asymptotic far conditions. ``Limit'' is a fit of solves up to $L=10\,240$; ``$L$ error'' is the relative distance from it. The discretization error (grid convergence index) is below $5\times10^{-7}$ for all values.}
+\label{tab:ref}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Value & $L=20$ & Limit & $L$ error\\
+\midrule
+$f''(0)$ & $-4.203298$ & $-4.204026$ & $1.7\times10^{-4}$\\
+$\theta(0)$ & $0.250185$ & $0.250261$ & $3.0\times10^{-4}$\\
+$\theta'(0)$ & $-1.259435$ & $-1.259204$ & $1.8\times10^{-4}$\\
+$\phi(0)$ & $-0.120155$ & $-0.119938$ & $1.8\times10^{-3}$\\
+$\phi'(0)$ & $3.778306$ & $3.777612$ & $1.8\times10^{-4}$\\
+$g'(0)$ & $-2.871302$ & $-2.871761$ & $1.6\times10^{-4}$\\
+$f(L)$ & $0.193174$ & $0.193109$ & $3.3\times10^{-4}$\\
+$\chi'(0)$ & $-2.008735$ & none & none\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.9\textwidth]{fig1_profiles.pdf}
+\caption{Reference branch A on $[0,20]$. Lines: \texttt{solve\_bvp}. Circles at $\eta=0,1,\dots,20$: the independent Runge-Kutta shooting solution. The temperature and concentration have not reached zero at $\eta=20$; they decay as powers of $\eta+\kappa$.}
+\label{fig:profiles}
+\end{figure*}
+
+The far field decides the wall values more than any solver setting. With the old cut, zero values at $L=10$, $f''(0)$ was $-4.089$ and $\theta(0)$ was $0.238$, off by 2.7\% and 4.8\% from the limits. With the asymptotic conditions, the wall values change by at most $7\times10^{-5}$ per doubling of $L$ from $L=20$ (Fig.~\ref{fig:wallL}). Their distance from the $\eta\to\infty$ limits is $1.6$ to $3.3\times10^{-4}$, and $1.8\times10^{-3}$ for $\phi(0)$, which converges most slowly. The order in $L$ is only about 0.4, so a target of $10^{-4}$ for $\phi(0)$ would need $L$ near $2\times10^4$. Solving the far conditions in two forms, with $A$ taken at $\theta(L)$ and with $A=1$, brackets the limits from both sides; at $L=10\,240$ the brackets are $2\times10^{-4}$ wide or less, and the fitted limits fall inside them. We chose $L=20$ because larger $L$ costs the PINN more than it gains: the wall coefficient of the log scale, $(L+b)^4$, grows from $1.7\times10^5$ at $L=20$ to $6.6\times10^8$ at $L=160$, and keeping the same point density at the wall would need four times the points. $\chi'(0)$ takes the values $-2.24$, $-2.01$, $-1.77$, $-1.49$ and $-1.08$ at $L=10$, 20, 40, 80 and 160. It has no limit, as Section~\ref{sec:reference} predicts, and we report it only as the value at $L=20$.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.72\textwidth]{fig4_wall_vs_L.pdf}
+\caption{Wall values of branch A against the domain length $L$. Asymptotic far conditions (flat) against zero values at $L$ (drifting). A flat line means the wall value no longer depends on where the domain is cut.}
+\label{fig:wallL}
+\end{figure*}
+
+\subsection{What the pilot runs taught}
+
+The training path in Section~\ref{sec:pinn} came out of a ladder of single-seed pilot runs of \armS{} with 1\,000 training and 500 monitor points. Each run changed one thing. Table~\ref{tab:ladder} lists the runs that changed the picture. The reference was read only after each run ended, but the path was built step by step in one session, so these runs are a development record and not an unbiased test.
+
+\begin{table}[t]
+\centering
+\caption{Pilot ladder, \armS{}, seed 0, 1\,000 points. Reference A: $\theta(0)=0.2502$, $f''(0)=-4.2033$, $m=0.239$. Verdict: the acceptance rule of Section~\ref{sec:arms}, applied before the reference was read.}
+\label{tab:ladder}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lL{26mm}rrrl@{}}
+\toprule
+Run & Change & $\theta(0)$ & $f''(0)$ & $m$ & Verdict\\
+\midrule
+E1 & exact layer, log map, no scale & 0.070 & $-3.540$ & $-0.245$ & no decay\\
+E3 & + start profile, log scale & 0.175 & $-3.365$ & 0.265 & score\\
+E5 & + 3\,000 L-BFGS & 0.206 & $-3.717$ & 0.280 & score\\
+E8 & E5, then L-BFGS on the unscaled loss & 0.091 & $-2.621$ & 0.122 & score\\
+X4 & balanced scale only, from scratch & 0.295 & $-4.80$ & 0.013 & tail, score\\
+X3 & E5, then 260 LM, balanced & 0.2502 & $-4.2045$ & 0.238 & accepted\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Four lessons came out of the ladder. First, without a residual scale the network settled in a state with $m<0$ (E1), which is the non-decaying branch B in all but name. The log scale moved every later run to a decaying state. Second, a small loss is not a solution. Run E8 continued from E5 on the unscaled residual. Its equation mean square fell from $2.3\times10^2$ to $2.3\times10^{-4}$, yet $\theta(0)$ fell to 0.091 and the tail of $\theta$ drifted to $-1$ (Fig.~\ref{fig:pilot}a). The plain loss gives the far field almost no weight, so the tail and through it the wall values drifted. The Newton-step estimate gave a wall error of order one, and the run was rejected. Third, the two scales fail at opposite ends. The log scale alone stalled at a loss of $10^{-2}$ with the wall residual still large (E7, not shown). The balanced scale alone, from scratch, left the $\theta$ tail almost flat, with $m=0.013$ and a constant part of 61\% (X4); its balanced loss of $2\times10^{-4}$ looked good, and the tail fit rejected it. So the log scale is used first, to bring the tail into the decaying state, and the balanced scale only for the last stage. Fourth, once the scale was right, the optimizer decided the last digits. Continuing from E5 on the balanced scale, 5\,000 L-BFGS iterations reached a loss of $2.8\times10^{-4}$, while 260 Levenberg-Marquardt steps reached $2.3\times10^{-6}$ and brought every wall value within $3\times10^{-4}$ of the reference (X3). Full-memory BFGS was no better than L-BFGS per iteration and 1.5 times slower.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_pilot_b0.pdf}
+\caption{Pilot runs of \armS{} against reference A. (a) Temperature: an accepted run lies on the reference; E8 has a small unscaled loss but a wrong tail; X4 has a small balanced loss but a flat tail. Both were rejected without the reference. (b, c) Pointwise absolute error of $f'$, $\theta$, $\phi$, $\chi$ for the two seeds trained from scratch.}
+\label{fig:pilot}
+\end{figure}
+
+\subsection{The single network from scratch}
+
+We then ran the full path from scratch in two seeds: 8\,000 Adam steps and 5\,000 L-BFGS iterations on the log scale, then 260 Levenberg-Marquardt steps on the balanced scale, at 1\,000 points. Each run took about 93 minutes on one CPU thread, of which Levenberg-Marquardt took 66 minutes. Table~\ref{tab:b0} gives the result. In both seeds, every wall value except $\phi(0)$ is within $4\times10^{-4}$ of reference A, and seed 0 within $6\times10^{-5}$. That is at or below the reference's own distance from the $\eta\to\infty$ limits. $\phi(0)$ is the largest error, $4.3\times10^{-4}$ in seed 0 and $6.2\times10^{-3}$ in seed 1, and it is also the wall value most sensitive to $L$. Relative $L^2$ errors over $[0,20]$ are $1.3\times10^{-4}$ to $9.1\times10^{-4}$ in seed 0 and $1.5\times10^{-4}$ to $5.1\times10^{-3}$ in seed 1. Both runs decay with $m$ within 0.002 of the reference. Fig.~\ref{fig:pilot}b,c shows that the error is spread over the domain, not concentrated at the wall: the exact layer and the scaled loss removed the wall as the weak point.
+
+\begin{table}[t]
+\centering
+\caption{\armS{} trained from scratch, two seeds, against reference A. Relative errors in brackets. The score is the Newton-step estimate, made without the reference.}
+\label{tab:b0}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+ & Seed 0 & Seed 1 & Reference A\\
+\midrule
+$\theta(0)$ & 0.250191 (2.1e-5) & 0.250238 (2.1e-4) & 0.250185\\
+$f''(0)$ & $-4.20353$ (5.5e-5) & $-4.20496$ (3.9e-4) & $-4.20330$\\
+$\theta'(0)$ & $-1.25942$ (1.6e-5) & $-1.25928$ (1.3e-4) & $-1.25944$\\
+$\phi'(0)$ & 3.77826 (1.3e-5) & 3.77783 (1.3e-4) & 3.77831\\
+$g'(0)$ & $-2.87141$ (3.8e-5) & $-2.87213$ (2.9e-4) & $-2.87130$\\
+$\chi'(0)$ & $-2.00882$ (4.5e-5) & $-2.00858$ (7.5e-5) & $-2.00873$\\
+$\phi(0)$ & $-0.120207$ (4.3e-4) & $-0.119412$ (6.2e-3) & $-0.120155$\\
+$m$ & 0.2388 & 0.2374 & 0.2390\\
+Balanced loss & 6.8e-7 & 1.6e-6 & \\
+Score & 4.1e-5 & 3.2e-4 & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The reference-free estimate tracked the true error. It ranked the two seeds correctly, and its estimate of the $\phi(0)$ error was $-4.7\times10^{-5}$ against a true $-5.2\times10^{-5}$ in seed 0, and $7.52\times10^{-4}$ against $7.43\times10^{-4}$ in seed 1. On run X3 it gave the $f''(0)$ error as $-8.4\times10^{-4}$ against a true $-1.15\times10^{-3}$. Far from the solution it overshoots by two to five times, as a one-step linear estimate should; on E3 it was within 20\%. Applied to all 13 pilot runs before evaluation, the acceptance rule accepted exactly the three runs that match the reference (X3 and the two seeds) and rejected the other ten. The bars were set from these same runs, so this checks the code, not the bars. Seed 0's score of $4.1\times10^{-5}$ is at the estimator's floor, so the score cannot rank runs below about $10^{-4}$; the bar of $10^{-3}$ sits ten times above that floor.
+
+The PINN is far slower than the classical solver. \texttt{solve\_bvp} solves the case at $L=20$ in 0.55\,s on the same laptop, against 93 minutes for one PINN run. We make no claim that the PINN is faster or more accurate than collocation for this problem, in line with \citep{Grossmann2024,Chuang2022}.
+
+\subsection{The planned comparison of arms}
+
+The campaign of four arms and five seeds uses the settings of Sections~\ref{sec:pinn} and \ref{sec:arms}, at 2\,000 points and 20\,000 Adam steps. All 20 runs passed a dry run through the whole chain, including acceptance and evaluation, at tiny budgets. Measured on one CPU thread, an Adam step takes 0.19\,s and a Levenberg-Marquardt step 21 to 24\,s for \armS{} and 32\,s for \armW{}; we estimate 13 to 30 hours for the campaign on one T4 GPU, which is not yet measured. The campaign has not run. Table~\ref{tab:plan} states what we expect and why, so the results can be read against it.
+
+\begin{table}[t]
+\centering
+\caption{Questions the campaign answers, our expectation before the runs, and its basis. All measured columns are pending.}
+\label{tab:plan}
+\small
+\begin{tabular}{@{}L{22mm}L{40mm}L{11mm}@{}}
+\toprule
+Question & Expectation and basis & Measured\\
+\midrule
+Does \armS{} reach A in all seeds? & Most seeds accepted, wall errors near $10^{-4}$, $\phi(0)$ largest (two pilot seeds) & \pend\\
+Do window networks help at the wall? & No clear gain: the jump term is a second loss term to balance, and each LM step costs 33\% more & \pend\\
+Does physics replay (\armP{}) beat \armS{}? & Same final objective; any gain comes from the path & \pend\\
+Does self replay (\armQ{}) keep the wall window? & Risk of freezing an early wall state, since the wall depends on the far field & \pend\\
+Is the error where the residual is? & Partly: the tail can be wrong with small residual (E8) & \pend\\
+Cost at equal wall error & Several orders slower than \texttt{solve\_bvp} & \pend\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------------
+\section{Discussion}
+\label{sec:discussion}
+
+Most of the effort in this study went into two questions outside the network: what problem to solve at the far end, and when to call a run done. A PINN with the conditions of Eq.~\eqref{eq:farbc} imposed as zeros at a short cut would have converged to the wrong answer with a small loss, and nothing inside the training would show it. This matches the warnings in \citep{DeRyck2024,Andersen2026,Chuang2022}, and it applies to the classical solver just as much: our own first reference, cut at $L=10$, was off by 5\% in $\theta(0)$.
+
+The exact layer took the boundary terms and their weights out of the loss. All twelve conditions held to rounding in every run, so the loss had one kind of term and needed no weights in \armS{}. The nonlinear conditions did not need special treatment beyond the build order. What the layer cannot do is make a wrong tail decay. Equation~\eqref{eq:asym} holds for any $m$, including $m<0$, so the sign of $m$ has to be checked after training. That check, together with the tail fit, caught the two kinds of wrong runs we met.
+
+The Newton-step estimate is cheap and needs no reference, but it needs an independent solver of the same discrete problem. That is a fair requirement here: our box scheme is about 550 lines of C++, and the estimate reached the true wall errors within 20\% once a run was near the solution. It is a first-order estimate, so it overshoots for runs far from the answer, and it has a floor set by the box scheme's own error. These limits did not change any verdict in the pilots.
+
+Several limits apply to this work. It solves one case, so nothing here shows how the method behaves at other parameter values; by design we never solved at other values. Two seeds are not five, and the pilots used 1\,000 points while the campaign uses 2\,000. $\phi(0)$ is not in the acceptance score; adding it would have rejected seed 1 and X3, and the choice must be made before the campaign. The asymptotic conditions are leading order only, which leaves a slow drift with $L$, largest for $\phi(0)$. Equation~\eqref{eq:chi} as printed has no decaying $\chi$, so $\chi'(0)$ has meaning only at $L=20$. We use the equations as given and leave their physical reading to the model's authors.
+
+% ---------------------------------------------------------------------------
+\section{Conclusions}
+\label{sec:conclusions}
+
+We solved a five-field micropolar boundary-layer problem with a fourth-order flow equation and twelve conditions, at fixed parameter values, with a physics-informed network, and tested it against a reference built with three independent solvers. The reference showed that the temperature and concentration decay only as powers of $\eta$, so asymptotic far conditions are needed, and that only one of two solution branches decays. The PINN imposed all twelve conditions exactly through an ordered TFC layer, scaled each residual by a power of $\eta+\kappa$, and trained with Adam, L-BFGS and Levenberg-Marquardt. In two pilot seeds from scratch it matched the reference wall values to $4\times10^{-4}$, except $\phi(0)$ in one seed. A Newton step of an independent box scheme estimated the PINN's wall error within 20\% without the reference, and with a tail check it rejected runs whose small loss hid a wrong solution. The comparison of one network, window networks and two sequential forms over five seeds is fixed in advance and will be reported with every run, including failures.
+
+\section*{Data and code availability}
+The code, the locked case file, the reference data and every run folder are kept in a private repository and will be released with a DOI on publication.
+
+\section*{Declaration of generative AI use}
+During the preparation of this work the authors used Claude (Anthropic) to draft text and code. The authors reviewed and edited the content and take full responsibility for it.
+
+\section*{Acknowledgements}
+To be added.
+
+% ---------------------------------------------------------------------------
+\begin{thebibliography}{99}
+\setlength{\itemsep}{0pt}
+\footnotesize
+
+\bibitem{Rosca2015} N.C. Ro\c{s}ca, I. Pop, Unsteady boundary layer flow over a permeable curved stretching/shrinking surface, Eur. J. Mech. B Fluids 51 (2015) 61-67.
+
+\bibitem{Naveed2016} M. Naveed, Z. Abbas, M. Sajid, Hydromagnetic flow over an unsteady curved stretching surface, Eng. Sci. Technol. Int. J. 19 (2) (2016) 841-845.
+
+\bibitem{Kumar2023} P. Kumar, B. Nagaraja, F. Almeida, A.R. AjayKumar, Q. Al-Mdallal, F. Jarad, Magnetic dipole effects on unsteady flow of Casson-Williamson nanofluid propelled by stretching slippery curved melting sheet with buoyancy force, Sci. Rep. 13 (2023) 12770.
+
+\bibitem{SoltaniMotlagh2026} H.R. Soltani Motlagh, A.M. Amer, N.I. Ghoneim, A.M. Megahed, A.M. Abdallah, S.B. Issa-Zadeh, Physics-informed neural networks for dissipative micropolar nanofluid flow with microrotation dynamics and zero nanoparticle mass flux, Modelling 7 (4) (2026) 145. doi:10.3390/modelling7040145.
+
+\bibitem{Daraz2026} U. Daraz, K. Ahmad, A heuristic physics-informed neural network for unsteady magnetohydrodynamic squeezing flow through a Darcy-Forchheimer porous channel with Brownian motion, thermophoresis, thermal radiation, and heat generation, Int. Sci. Spectrum (2026). doi:10.66972/iscis202617.
+
+\bibitem{Khan2026} M.N. Khan, H.U. Khan, N.A. Ahammad, N.A. Zainal, N. Ayari, Physics informed neural network framework for non-similar nano-heat and solutal transport in a rheological fluid over a stretching cylinder, Discover Nano 21 (2026) 502. doi:10.1186/s11671-026-04962-3.
+
+\bibitem{Endalew2026} M.F. Endalew, X.J. Zhang, Hard-constrained physics-informed neural network with adaptive regional residual balancing for the generalized Falkner-Skan problem, arXiv:2609.23493 (2026), preprint.
+
+\bibitem{Raissi2019} M. Raissi, P. Perdikaris, G.E. Karniadakis, Physics-informed neural networks: A deep learning framework for solving forward and inverse problems involving nonlinear partial differential equations, J. Comput. Phys. 378 (2019) 686-707.
+
+\bibitem{Karniadakis2021} G.E. Karniadakis, I.G. Kevrekidis, L. Lu, P. Perdikaris, S. Wang, L. Yang, Physics-informed machine learning, Nat. Rev. Phys. 3 (2021) 422-440.
+
+\bibitem{Cuomo2022} S. Cuomo, V. Schiano Di Cola, F. Giampaolo, G. Rozza, M. Raissi, F. Piccialli, Scientific machine learning through physics-informed neural networks: where we are and what's next, J. Sci. Comput. 92 (2022) 88.
+
+\bibitem{Pantokratoras2009} A. Pantokratoras, A common error made in investigation of boundary layer flows, Appl. Math. Model. 33 (2009) 413-422.
+
+\bibitem{Lentini1980} M. Lentini, H.B. Keller, Boundary value problems on semi-infinite intervals and their numerical solution, SIAM J. Numer. Anal. 17 (4) (1980) 577-604.
+
+\bibitem{Wang2021grad} S. Wang, Y. Teng, P. Perdikaris, Understanding and mitigating gradient flow pathologies in physics-informed neural networks, SIAM J. Sci. Comput. 43 (5) (2021) A3055-A3081.
+
+\bibitem{Wang2022ntk} S. Wang, X. Yu, P. Perdikaris, When and why PINNs fail to train: A neural tangent kernel perspective, J. Comput. Phys. 449 (2022) 110768.
+
+\bibitem{Krishnapriyan2021} A.S. Krishnapriyan, A. Gholami, S. Zhe, R.M. Kirby, M.W. Mahoney, Characterizing possible failure modes in physics-informed neural networks, in: Adv. Neural Inf. Process. Syst. 34 (NeurIPS 2021).
+
+\bibitem{Lagaris1998} I.E. Lagaris, A. Likas, D.I. Fotiadis, Artificial neural networks for solving ordinary and partial differential equations, IEEE Trans. Neural Netw. 9 (5) (1998) 987-1000.
+
+\bibitem{Sukumar2022} N. Sukumar, A. Srivastava, Exact imposition of boundary conditions with distance functions in physics-informed deep neural networks, Comput. Methods Appl. Mech. Eng. 389 (2022) 114333.
+
+\bibitem{Berrone2023} S. Berrone, C. Canuto, M. Pintore, N. Sukumar, Enforcing Dirichlet boundary conditions in physics-informed neural networks and variational physics-informed neural networks, Heliyon 9 (8) (2023) e18820.
+
+\bibitem{Mortari2017} D. Mortari, The theory of connections: Connecting points, Mathematics 5 (4) (2017) 57.
+
+\bibitem{Leake2020} C. Leake, D. Mortari, Deep theory of functional connections: A new method for estimating the solutions of partial differential equations, Mach. Learn. Knowl. Extr. 2 (1) (2020) 37-55.
+
+\bibitem{Schiassi2021} E. Schiassi, R. Furfaro, C. Leake, M. De Florio, H. Johnston, D. Mortari, Extreme theory of functional connections: A fast physics-informed neural network method for solving ordinary and partial differential equations, Neurocomputing 457 (2021) 334-356.
+
+\bibitem{Son2023} H. Son, S.W. Cho, H.J. Hwang, Enhanced physics-informed neural networks with augmented Lagrangian relaxation method (AL-PINNs), Neurocomputing 548 (2023) 126424.
+
+\bibitem{Lu2021hpinn} L. Lu, R. Pestourie, W. Yao, Z. Wang, F. Verdugo, S.G. Johnson, Physics-informed neural networks with hard constraints for inverse design, SIAM J. Sci. Comput. 43 (6) (2021) B1105-B1132.
+
+\bibitem{Rowan2025} C. Rowan, J. Hampleman, K. Maute, A. Doostan, Boundary condition enforcement with PINNs: A comparative study and verification on 3D geometries, arXiv:2512.14941 (2025), preprint.
+
+\bibitem{Rathore2024} P. Rathore, W. Lei, Z. Frangella, L. Lu, M. Udell, Challenges in training PINNs: A loss landscape perspective, in: Proc. 41st Int. Conf. Mach. Learn., PMLR 235 (2024) 42159-42191.
+
+\bibitem{Kiyani2025} E. Kiyani, K. Shukla, J.F. Urb\'an, J. Darbon, G.E. Karniadakis, Optimizing the optimizer for physics-informed neural networks and Kolmogorov-Arnold networks, arXiv:2501.16371 (2025), preprint.
+
+\bibitem{Urban2025} J.F. Urb\'an, P. Stefanou, J.A. Pons, Unveiling the optimization process of physics informed neural networks: How accurate and competitive can PINNs be?, J. Comput. Phys. 523 (2025) 113656.
+
+\bibitem{DeRyck2024} T. De Ryck, S. Mishra, Numerical analysis of physics-informed neural networks and related models in physics-informed machine learning, Acta Numer. 33 (2024) 633-713.
+
+\bibitem{Andersen2026} N.T. Andersen, T. Matsubara, PINNs failure modes are overfitting, arXiv:2605.30910 (2026), preprint.
+
+\bibitem{Grossmann2024} T.G. Grossmann, U.J. Komorowska, J. Latz, C.-B. Sch\"onlieb, Can physics-informed neural networks beat the finite element method?, IMA J. Appl. Math. 89 (1) (2024) 143-174.
+
+\bibitem{Chuang2022} P.-Y. Chuang, L.A. Barba, Experience report of physics-informed neural networks in fluid simulations: pitfalls and frustration, in: Proc. 21st Python in Science Conf. (SciPy 2022) 28-36.
+
+\bibitem{Hao2024} Z. Hao, J. Yao, C. Su, et al., PINNacle: A comprehensive benchmark of physics-informed neural networks for solving PDEs, in: Adv. Neural Inf. Process. Syst. 37 (NeurIPS 2024), Datasets and Benchmarks Track.
+
+\bibitem{Jagtap2020} A.D. Jagtap, G.E. Karniadakis, Extended physics-informed neural networks (XPINNs): A generalized space-time domain decomposition based deep learning framework for nonlinear partial differential equations, Commun. Comput. Phys. 28 (5) (2020) 2002-2041.
+
+\bibitem{Wight2021} C.L. Wight, J. Zhao, Solving Allen-Cahn and Cahn-Hilliard equations using the adaptive physics informed neural networks, Commun. Comput. Phys. 29 (3) (2021) 930-954.
+
+\bibitem{Mattey2022} R. Mattey, S. Ghosh, A novel sequential method to train physics informed neural networks for Allen Cahn and Cahn Hilliard equations, Comput. Methods Appl. Mech. Eng. 390 (2022) 114474.
+
+\bibitem{Penwarden2023} M. Penwarden, A.D. Jagtap, S. Zhe, G.E. Karniadakis, R.M. Kirby, A unified scalable framework for causal sweeping strategies for physics-informed neural networks (PINNs) and their temporal decompositions, J. Comput. Phys. 493 (2023) 112464.
+
+\bibitem{Andersson1998} H.I. Andersson, O.A. Valnes, Flow of a heated ferrofluid over a stretching sheet in the presence of a magnetic dipole, Acta Mech. 128 (1998) 39-47.
+
+\bibitem{Kierzenka2001} J. Kierzenka, L.F. Shampine, A BVP solver based on residual control and the MATLAB PSE, ACM Trans. Math. Softw. 27 (3) (2001) 299-316.
+
+\bibitem{Keller1968} H.B. Keller, Numerical Methods for Two-Point Boundary-Value Problems, Blaisdell, Waltham, MA, 1968.
+
+\bibitem{Farrell2015} P.E. Farrell, \'A. Birkisson, S.W. Funke, Deflation techniques for finding distinct solutions of nonlinear partial differential equations, SIAM J. Sci. Comput. 37 (4) (2015) A2026-A2045.
+
+\bibitem{Griewank2008} A. Griewank, A. Walther, Evaluating Derivatives: Principles and Techniques of Algorithmic Differentiation, 2nd ed., SIAM, Philadelphia, 2008.
+
+\bibitem{Bettencourt2019} J. Bettencourt, M.J. Johnson, D. Duvenaud, Taylor-mode automatic differentiation for higher-order derivatives in JAX, in: NeurIPS 2019 Workshop on Program Transformations for Machine Learning, 2019.
+
+\bibitem{Madsen2004} K. Madsen, H.B. Nielsen, O. Tingleff, Methods for Non-Linear Least Squares Problems, 2nd ed., Informatics and Mathematical Modelling, Technical University of Denmark, 2004.
+
+\bibitem{Wang2023guide} S. Wang, S. Sankaran, H. Wang, P. Perdikaris, An expert's guide to training physics-informed neural networks, arXiv:2308.08468 (2023), preprint.
+
+\end{thebibliography}
+
+\end{document}

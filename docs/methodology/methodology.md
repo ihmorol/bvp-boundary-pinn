@@ -53,6 +53,28 @@ The four stages are the gates of [strategy.md](../plans/strategy.md). A later st
 
 [bvp-methodology-compact.pdf](figures/bvp-methodology-compact.pdf) ([SVG](figures/bvp-methodology-compact.svg), [HTML](figures/bvp-methodology-compact.html)): the six detailed pages on one page. Top: the reduced Eqs. 14 to 18 and B1 to B12 with the locked values put in (the same checked forms as page 1 of the detailed version). Then 13 steps: reference (1 to 3), PINN with the four arms, exact conditions, loss, Adam, refine and the acceptance rule (4 to 10), test, rule G6, report and the Colab main run (11 to 13). Rebuild only this page with `--only compact`.
 
+## Methodology overview, one page
+
+[bvp-methodology-overview.pdf](figures/bvp-methodology-overview.pdf) ([SVG](figures/bvp-methodology-overview.svg), [HTML](figures/bvp-methodology-overview.html), [PNG](figures/bvp-methodology-overview-preview.png)): made for the meeting on 2026-11-28. It sits between the compact page and the six pages: 21 numbered steps, every training step as the code runs it, and no equations. The reference is a lane of its own that feeds only the test. What to say for each box, and three open points to raise: [supervisor-notes.md](supervisor-notes.md). Rebuild only this page with `--only overview`.
+
+## Equations and answers, two pages
+
+[bvp-methodology-explained.pdf](figures/bvp-methodology-explained.pdf) ([HTML](figures/bvp-methodology-explained.html), PNG [page 1](figures/bvp-methodology-explained-page1.png), [page 2](figures/bvp-methodology-explained-page2.png)): a companion to the overview, not a diagram.
+
+- **Page 1, equations and values.** The 22 values and the coefficients they give, the reduced Eqs. 14 to 18 and B1 to B12, the points and how they enter the network, the exact-condition layer with its build order, the loss, the update rules of Adam, L-BFGS and Levenberg-Marquardt, acceptance, and the test.
+- **Page 2, direct answers.** What the 2 000 and 1 000 points are, whether η goes in one at a time (no: all 2 000 at once, every step), how the conditions are made exact, why there is no condition loss, why the three optimizers run in this order, why acceptance is needed, how runs are tested, and a glossary.
+
+Rebuild only this document with `--only explained`. The build stops if a page spills onto a third sheet, a glyph is missing from STIX or the text breaks the writing rule.
+
+**Words and symbols, one page:** [bvp-methodology-terms.pdf](figures/bvp-methodology-terms.pdf) ([HTML](figures/bvp-methodology-terms.html), [PNG](figures/bvp-methodology-terms-page1.png)). How to say every symbol (η, θ, φ, χ, ψ, f″, ∇J, Kᵀ, μ, ρ and the rest) and every name (L-BFGS, Levenberg-Marquardt, Gauss-Newton, Jacobian, Runge-Kutta, tanh), and what each technical word means in one or two short sentences: shape, correction, miss, residual, damping, gain, roll back, replay and more. Rebuild with `--only terms`.
+
+**Questions and answers, five pages:** [bvp-methodology-answers.pdf](figures/bvp-methodology-answers.pdf) ([HTML](figures/bvp-methodology-answers.html), PNG pages [1](figures/bvp-methodology-answers-page1.png), [2](figures/bvp-methodology-answers-page2.png), [3](figures/bvp-methodology-answers-page3.png), [4](figures/bvp-methodology-answers-page4.png), [5](figures/bvp-methodology-answers-page5.png)). Every answer ends with its evidence.
+
+- **Part 1, pages 1 and 2, the overview.** Answers keyed to the overview's box numbers, each with the run, test or file it rests on: the asymptotic far conditions, SymPy, why 12 first-order equations, how solve_bvp, Runge-Kutta shooting and the box scheme work, why branch A and how decay is decided, Taylor-mode derivatives, the scaled squares, arms, windows, continuity and replay, the learning rate (with a short test of 0.1, 10⁻² and 10⁻³ on 2026-11-28), why Adam, L-BFGS and Levenberg-Marquardt in that order, the monitor, the constant offset, the Newton-step estimate and why it is in C++, the five point sets (2 000, 1 000, 3 201, 4 001, 1 543), field and wall-value errors, retention and cost, and how the boxes connect.
+- **Part 2, pages 3 to 5, panels 4 to 9 of the equations sheet.** How many more points sit at the wall and why the two steps; where the stretch formula comes from (the same formula as the reference grid) and what other stretch values would give; why all points go in at once and why the problem cannot be marched from the wall; why 2 000 and 1 000 points; why the log input map; a picture of the correction shape; a two-line proof that the exact-condition formula holds; why e^(−η/0.5); the build order and its check; the coefficient of the highest derivative; the loss steps; the extra loss term of each arm; the monitor; every symbol of Adam, L-BFGS and Levenberg-Marquardt with its source; where m and m_p come from (worked on paper); the tail fit and the 10⁻⁸ bar; the Newton-step estimate with a √2 example; the score; the reference and the test formulas.
+
+Rebuild with `--only answers`.
+
 ## Detailed methodology, six pages
 
 **Step by step:** [steps/](steps/README.md) has one file per step, 1 to 72: what it does, the words and equations it uses, where the code does it, and whether it is ready. Start with its [glossary](steps/glossary.md).
