@@ -1,0 +1,16 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+This section sums up the four contributions in the order of Section~\ref{sec:intro}, then the limits and the next steps.
+
+\emph{Findings.} First (C1), the far field decides more than any solver setting. $\theta$ and $\phi$ decay as a power of $\eta$, so zero far values at $L=10$ move $\phi(0)$ by a factor of about 3.6, and even at $L=160$ the zero form is 157\,\% off. The asymptotic form brings $L=20$ within \sci{3.0}{-4} of the limits, and \sci{1.8}{-3} on $\phi(0)$. Second (C2), the exact output layer met all twelve conditions to \sci{3.3}{-16} in every run, including the nonlinear and the coupled ones, so the loss needed no boundary terms. Third (C3), every run came within \ee{-3} of the reference on six of seven wall values (best arm median \sci{5.5}{-5}), and staged training did better than one network in all five paired seeds at equal step budgets. $\phi(0)$ stayed weak, because the far condition passes the $\theta$ error at $\eta=L$ into the level of $\phi$, and the classical solver was about four orders of magnitude faster and more accurate. Fourth (C4), the Newton-step estimate needed no reference and tracked the $\phi(0)$ error closely, but on the scored values it was up to 6.3 times too low, and the score left out $\phi(0)$.
+
+\emph{Limits and threats to validity.} We solved one case, and by design never at other values, so nothing here shows how the method behaves elsewhere. Five seeds give descriptive results only. Every run stopped at the step limit with the loss still falling, so the order of the arms may change at larger budgets. The training path and the acceptance bars came from pilots read against the reference, and the point count, budgets and window edges were never frozen. \armW{}'s interface weight sat at our cap, so its result depends on the cap. Two arms shared the GPU, and a GPU repeat is not yet tested. No external benchmark exists for this case, so three independent solvers and an independent transcription stand in for it. Equation (\ref{eq:chi}) as printed has no decaying $\chi$, so $\chi'(0)$ is a number of the $L=20$ problem, not a physical result.
+
+\emph{Future work.} Three small runs, each declared first and reported next to P4, would fill the pending cells of Table~\ref{tab:results}: one \armP{} run alone, a repeat of \armS{} seed 0 on the GPU, and, if time allows, a budget study that continues Levenberg-Marquardt from the saved models. A variant aimed at the far tail of $\theta$ could reduce the $\phi(0)$ error, but it would be a new arm, not a fix of P4. Before submission, the model's authors must decide whether the far conditions are imposed through the asymptotic form or as zero values, and how $\chi$ should behave at infinity. Our data support the asymptotic form.
+
+\section*{Code and Data Availability}
+The code, the locked case file, the reference data, the configuration and the record of every run are kept by the authors. How and where they are released is still to be decided.
+
+\section*{Acknowledgment}
+The authors used Claude (Anthropic) to draft text and code. The authors reviewed and edited all content and take full responsibility for it.

@@ -1,0 +1,22 @@
+\begin{table}[!t]
+\centering
+\caption{The acceptance rule, declared on 24 November 2026 before any campaign run. A run is accepted only if every row holds. It never reads the reference.}
+\label{tab:accept}
+\scriptsize
+\setlength{\tabcolsep}{2.6pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabular}{@{}L{17mm} L{13mm} L{25mm} L{27mm}@{}}
+\toprule
+Criterion & Bar & Uses & Cannot see\\
+\midrule
+Training finished & no non-finite loss & loss history & accuracy\\
+Far field decays & $m>0$, $m_p>0$ & $f(L)$, $\theta(L)$ & a wrong tail that still decays\\
+No constant tail & tail share $\le 0.05$ & fit of $\theta$ on $[10,20]$ & errors near the wall\\
+Conditions met & each $|B_i|\le\ee{-8}$ & B1 to B12 at the PINN state & anything inside the domain\\
+Score & $\le\ee{-3}$ & one Newton step of the box scheme; $f''(0)$, $\theta(0)$, $\theta'(0)$, $\phi'(0)$ & $\phi(0)$, $g'(0)$, $\chi'(0)$; the error of the $L=20$ problem against $\eta\to\infty$\\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+\parbox{\columnwidth}{\scriptsize Note: $\phi(0)$ is not in the score. With the same bar on $\phi(0)$, 16 of the 20 campaign runs would have failed. The rule was not changed after the runs.}
+\end{table}

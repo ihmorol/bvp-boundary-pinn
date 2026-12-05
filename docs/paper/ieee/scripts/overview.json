@@ -1,0 +1,46 @@
+{
+  "name": "fig_overview_page",
+  "title": "Method overview",
+  "caption": "The PINN and the classical reference solve the same fixed problem; every run is judged without the reference, and only then tested against it.",
+  "page": "a4-portrait",
+  "writing": {"forbid_dashes": true, "max_title_words": 5,
+              "banned_words": ["delve", "moreover", "furthermore", "underscore", "leverage", "utilize", "seamless", "robust", "comprehensive", "pivotal", "transformative", "tapestry", "synergy"]},
+  "elements": [
+    {"type": "group", "id": "gpinn", "x": 162, "y": 40, "w": 478, "h": 118, "tab": "PINN model"},
+    {"type": "group", "id": "gtrain", "x": 470, "y": 194, "w": 364, "h": 118, "tab": "20 runs: 4 arms × 5 seeds"},
+
+    {"type": "box", "id": "fixed", "x": 16, "y": 62, "w": 124, "h": 76, "tone": "peach", "title": "Fixed problem",
+     "size": 12, "lines": ["Eqs. (1) to (5),", "B1 to B12"]},
+    {"type": "box", "id": "ref", "x": 16, "y": 216, "w": 124, "h": 76, "tone": "cyan", "title": "Reference",
+     "size": 12, "lines": ["3 solvers, *L* = 20", "asymptotic far form"]},
+
+    {"type": "box", "id": "net", "x": 182, "y": 62, "w": 130, "h": 76, "tone": "blue", "title": "Network",
+     "size": 12, "lines": ["*η* → log map", "4 × 40 tanh + start"]},
+    {"type": "box", "id": "exact", "x": 336, "y": 62, "w": 130, "h": 76, "tone": "blue", "title": "Exact layer",
+     "size": 12, "lines": ["B1 to B12 hold", "for any weights"]},
+    {"type": "box", "id": "loss", "x": 490, "y": 62, "w": 130, "h": 76, "tone": "blue", "title": "Residual loss",
+     "size": 12, "lines": ["5 scaled residuals", "no reference data"]},
+    {"type": "box", "id": "arms", "x": 664, "y": 62, "w": 150, "h": 76, "tone": "green", "title": "Four arms",
+     "size": 12, "lines": ["Single, Split,", "Staged-P, Staged-S"]},
+
+    {"type": "box", "id": "adam", "x": 664, "y": 216, "w": 150, "h": 76, "tone": "green", "title": "Adam",
+     "size": 12, "lines": ["20 000 steps", "log scale"]},
+    {"type": "box", "id": "refine", "x": 490, "y": 216, "w": 150, "h": 76, "tone": "green", "title": "Refine chain",
+     "size": 12, "lines": ["L-BFGS, then", "Levenberg-Marquardt"]},
+    {"type": "diamond", "id": "acc", "cx": 375, "cy": 254, "w": 140, "h": 76, "title": "Accept run?", "lines": ["no reference"]},
+    {"type": "box", "id": "test", "x": 162, "y": 216, "w": 119, "h": 76, "tone": "cyan", "title": "Final test",
+     "size": 12, "thick": true, "lines": ["against the", "reference"]},
+
+    {"type": "arrow", "from": "fixed.right", "to": "net.left"},
+    {"type": "arrow", "from": "net.right", "to": "exact.left"},
+    {"type": "arrow", "from": "exact.right", "to": "loss.left"},
+    {"type": "arrow", "from": "loss.right", "to": "arms.left"},
+    {"type": "arrow", "from": "arms.bottom", "to": "adam.top"},
+    {"type": "arrow", "from": "adam.left", "to": "refine.right"},
+    {"type": "arrow", "from": "refine.left", "to": "acc.right"},
+    {"type": "arrow", "from": "acc.left", "to": "test.right", "label": "YES"},
+    {"type": "arrow", "from": "acc.bottom", "to": "test.bottom", "label": "NO: kept", "label_at": "middle", "label_side": "below"},
+    {"type": "arrow", "from": "fixed.bottom", "to": "ref.top", "label": "checks only", "label_at": "middle", "label_side": "right"},
+    {"type": "arrow", "from": "ref.right", "to": "test.left"}
+  ]
+}

@@ -1,0 +1,28 @@
+\section{Related Work and Gaps}
+\label{sec:related}
+
+This section groups the prior work into four themes and says what each leaves open, because the gaps decide what the method must contain. Table~\ref{tab:lit} sets the 13 published PINN studies we read in full against the points this paper tests. The claims hold for these studies, not for the whole field, because we did not run a systematic search.
+
+\input{tables/tab_literature}
+
+\subsection{PINNs for Similarity Flows and the Far Field}
+\label{sec:rw-far}
+
+Soltani Motlagh et al.~\cite{SoltaniMotlagh2026} solve a micropolar nanofluid with four fields and nine conditions, cut the domain at $\eta=7$, and check only the wall shear against an earlier paper. Khan et al.~\cite{Khan2026} do not state where their domain ends. Daraz and Ahmad~\cite{Daraz2026} solve a fourth-order squeezing flow on a bounded interval with 100 runs. None checks how the wall values move with the cut, although for classical solvers a short domain is known to corrupt them~\cite{Pantokratoras2009}. So G1 is open: no PINN study we read checks the cut or uses an asymptotic far condition.
+
+\subsection{Imposing the Boundary Conditions}
+\label{sec:rw-bc}
+
+Most studies add the conditions to the loss. Penalty terms work against the residual, and their gradients can be orders of magnitude apart~\cite{Wang2021grad,Wang2022ntk}. Adaptive weights~\cite{Wang2021grad,Wang2022ntk} and the augmented Lagrangian~\cite{Son2023,Lu2021hpinn} reduce this, but the conditions then hold only as well as training makes them hold. Exact constructions remove the boundary terms. Trial functions~\cite{Lagaris1998} and distance functions~\cite{Sukumar2022,Berrone2023} cover value conditions. Berrone et al.\ found exact lifting better than tuned penalties, but tested value conditions only. The theory of functional connections (TFC)~\cite{Mortari2017,Leake2020} covers linear conditions on derivatives and conditions that link two points. So G2 is open: we found no exact construction for nonlinear conditions or for conditions that couple fields at the wall.
+
+\subsection{Optimizers and Domain Structure}
+\label{sec:rw-train}
+
+PINN failures come mostly from optimization, not from the size of the network~\cite{Krishnapriyan2021}. The differential operator makes the loss badly conditioned~\cite{Rathore2024}, and higher derivative orders make it worse~\cite{DeRyck2024}. Quasi-Newton and second-order methods after Adam can cut the error by orders of magnitude~\cite{Rathore2024,Kiyani2025}. Fourth-order linear beam equations have been solved with penalty losses~\cite{Kapoor2024}. Window networks train one network per subdomain with continuity terms~\cite{Jagtap2020}, and a benchmark includes such a method among its variants~\cite{Hao2024}. Sequential training grows the domain and keeps what was learned, either by keeping the residual on earlier parts~\cite{Wight2021} or by holding the network's own earlier outputs~\cite{Mattey2022}. Time marching is one of the cures in~\cite{Krishnapriyan2021}. So G4 is open: these methods were tested on partial differential equations, the sequential ones on time-dependent problems, and none of the studies we read tests them on a two-point problem.
+
+\subsection{Judging a Run and Reporting It}
+\label{sec:rw-judge}
+
+The error of a PINN cannot be computed during training, and functions with a tiny residual and a large error exist~\cite{DeRyck2024}. Two give bounds without one, a fixed-point certificate for a constant-coefficient operator~\cite{Daraz2026} and a bound that needs a linear operator~\cite{Gao2023}, but neither uses its bound to accept or reject runs. The method papers report 3 to 10 seeds, the application studies one run. Careful comparisons found PINNs slower and less accurate than classical solvers~\cite{Grossmann2024,Chuang2022}, and weak baselines make many claims look better than they are~\cite{McGreivy2024}. So G3 and G5 are open: a rule that judges runs without the reference, and paired seeds with every run kept and a same-machine cost comparison.
+
+Section~\ref{sec:method} answers G1 to G4 in that order, and Section~\ref{sec:setup} covers G5.

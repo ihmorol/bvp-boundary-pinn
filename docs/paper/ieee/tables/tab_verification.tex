@@ -1,0 +1,27 @@
+\begin{table*}[!t]
+\centering
+\caption{Verification evidence. Each check takes a route separate from the result it checks.}
+\label{tab:verify}
+\scriptsize
+\setlength{\tabcolsep}{2.7pt}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}l l L{50mm} L{55mm} L{38mm}@{}}
+\toprule
+& Check & How it is done & Result & What it cannot show\\
+\midrule
+Problem & Transcription & second transcription, SymPy copy, 400 states & agree to \sci{2}{-16} & that the physics is right\\
+& Fixed values & case-file hash, value and $L$ locks; tests & 71 of 71 pass (65 of 65 on the GPU machine) & errors in the model itself\\
+Reference & Tolerance, grid & \sbvp{} at \ee{-8}; box scheme, five meshes & residual \sci{1.0}{-8}; grid index $\le$\sci{4.9}{-7} & the domain error\\
+& Three solvers & collocation, Runge-Kutta shooting, box scheme & agree to about \sci{3}{-10} & an error shared by all three\\
+& Domain & $L$ from 10 to 160; limits from $L\le10\,240$ & $L=20$ within \sci{3.0}{-4}; $\phi(0)$ \sci{1.8}{-3} & a limit for $\chi'(0)$ (none)\\
+PINN runs & Conditions & B1 to B12 by the reference code & $\le$\sci{3.3}{-16} in all 20 runs & anything inside the domain\\
+& Derivatives & finite differences of saved values & \sci{6.0}{-5} to \sci{7.9}{-5}; floor \sci{6.4}{-5} & errors below the floor\\
+& Equations & reference first-order form at PINN states & \sci{3.1}{-4} to \sci{9.1}{-3} of highest derivatives & the size of the field error\\
+& Newton polish & \sbvp{} at \ee{-8} started from each run & all 20 reach the reference; move = error to \sci{2}{-10} & behaviour at another $L$\\
+& Branch & decay power $m$ of each run & branch A in 20 of 20; $m$ 0.236 to 0.240 & accuracy within the branch\\
+Fairness & Training data & test over every training file: no reference read & passes & bias from pilots read on the reference\\
+& Declared rule & rule of 24 Nov.\ 2026; one run per arm, seed & 20 of 20 kept, none run again & results at larger budgets\\
+Record & Repeat & two runs at once against one alone & equal bit for bit on CPU & GPU repeat (\pend; Table~\ref{tab:results})\\
+\bottomrule
+\end{tabular}
+\end{table*}
