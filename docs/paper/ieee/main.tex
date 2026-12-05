@@ -1,0 +1,60 @@
+% IEEE journal paper on campaign P4. Build: latexmk -pdf main.tex (in this folder).
+% Everything this file reads is in this folder: sections/, tables/, figures/, references.bib,
+% IEEEtran.cls and IEEEtran.bst (V1.8b and 1.14, copied unchanged from TeX Live).
+% Writing rule: AGENTS.md section 1. No em or en dashes in prose; ranges are written with "to".
+% Every number has a source in notes/number-sources.md.
+\documentclass[journal]{IEEEtran}
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\allowdisplaybreaks
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcommand{\sci}[2]{\ensuremath{#1\times10^{#2}}}
+\newcommand{\ee}[1]{\ensuremath{10^{#1}}}
+\newcommand{\pend}{\textit{pending}}
+\newcommand{\armS}{Single}
+\newcommand{\armW}{Split}
+\newcommand{\armP}{Staged-P}
+\newcommand{\armQ}{Staged-S}
+\newcommand{\sbvp}{\texttt{solve\_bvp}}
+\hyphenation{Levenberg Marquardt}
+
+\begin{document}
+
+\title{How Close Does a Physics-Informed Neural Network Get to a Verified Classical Reference? A Measurement on a Five-Field Boundary-Layer Problem}
+
+\author{Authors~to~be~agreed}
+
+\markboth{Draft for internal review, 5 December 2026}{How Close Does a PINN Get to a Verified Reference?}
+
+\maketitle
+
+\begin{abstract}
+\input{sections/00-abstract}
+\end{abstract}
+
+\begin{IEEEkeywords}
+Physics-informed neural networks, boundary value problems, hard boundary constraints, asymptotic boundary conditions, a posteriori error estimation, verification.
+\end{IEEEkeywords}
+
+\input{sections/01-introduction}
+\input{sections/02-related}
+\input{sections/03-method}
+\input{sections/04-setup}
+\input{sections/05-results}
+\input{sections/06-conclusion}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

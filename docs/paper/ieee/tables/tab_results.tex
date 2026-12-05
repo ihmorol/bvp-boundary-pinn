@@ -1,0 +1,31 @@
+\begin{table*}[!t]
+\centering
+\caption{Results per arm: median (smallest to largest) over five seeds, relative errors on the 4\,001-point grid, in the unit of the first column. Paired counts: seeds in which the column arm has the smaller error, for six wall values / $\phi(0)$ / fields. Equal budgets only.}
+\label{tab:results}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}l l l l l@{}}
+\toprule
+& \armS{} & \armW{} & \armP{} & \armQ{}\\
+\midrule
+Runs accepted; ended on branch A & 5 of 5; 5 of 5 & 5 of 5; 5 of 5 & 5 of 5; 5 of 5 & 5 of 5; 5 of 5\\
+Six wall values without $\phi(0)$, largest ($\times10^{-4}$) & 6.8 (2.0 to 9.7) & 1.9 (0.21 to 3.0) & 0.96 (0.49 to 2.0) & 0.55 (0.24 to 1.1)\\
+Error of $\phi(0)$ ($\times10^{-3}$) & 12 (4.5 to 20) & 5.6 (0.32 to 8.6) & 2.2 (0.89 to 4.2) & 1.2 (0.50 to 2.3)\\
+Fields, largest relative $L^2$ ($\times10^{-3}$) & 8.4 (2.4 to 11) & 2.5 (0.40 to 3.5) & 1.2 (0.56 to 2.1) & 0.62 (0.26 to 1.2)\\
+Mean square residual, 4\,001 points ($\times10^{-5}$) & 6.7 & 2.2 & 2.0 & 0.097\\
+\midrule
+Paired seeds better than \armS{} & n/a & 4 / 4 / 4 & 5 / 5 / 5 & 5 / 5 / 5\\
+Paired seeds better than \armW{} & 1 / 1 / 1 & n/a & 3 / 4 / 4 & 4 / 4 / 5\\
+Paired seeds better than \armP{} & 0 / 0 / 0 & 2 / 1 / 1 & n/a & 5 / 5 / 5\\
+\midrule
+Hours per run on one T4; GPU use & 0.72 (0.72 to 0.73); alone & 4.23 (3.89 to 4.38); shared & 1.81 (1.75 to 1.87); shared & 1.93 (1.04 to 1.98); shared (seed 4 alone)\\
+Hours per run, alone & 0.72 & step times only$^{\mathrm{a}}$ & \pend$^{\mathrm{b}}$ & 1.04 (seed 4)\\
+Same result on a GPU repeat & \pend$^{\mathrm{c}}$ & not planned & not planned & not planned\\
+Order of the arms at a larger LM budget & \pend$^{\mathrm{d}}$ & not planned & not planned & \pend$^{\mathrm{d}}$\\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+\parbox{\textwidth}{\scriptsize Shared: two runs used the GPU at once. On the same machine and one CPU thread, \sbvp{} reached a largest wall error of \sci{1.2}{-4} in 0.16\,s (tolerance \ee{-3}) and \sci{2.1}{-10} in 0.33\,s (tolerance \ee{-8}). $^{\mathrm{a}}$\armW{} was timed alone per step (0.27\,s per Adam step, 4.9\,s per LM step), not per run. $^{\mathrm{b}}$Run to fill: one \armP{} run alone on a T4. $^{\mathrm{c}}$Run to fill: \armS{} seed 0 again on a T4 with the same commit. $^{\mathrm{d}}$Optional budget study: \armS{} and \armQ{}, five seeds, Levenberg-Marquardt continued from the saved models to 520 and 1\,040 steps, with its rule declared first.}
+\end{table*}

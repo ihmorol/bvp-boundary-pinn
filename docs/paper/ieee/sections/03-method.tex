@@ -1,0 +1,108 @@
+\section{Problem and Method}
+\label{sec:method}
+
+This section states the fixed problem and then the four parts of the method in the order of the gaps G1, G2, G4 and G3.
+
+\subsection{The Fixed Problem}
+\label{sec:problem}
+
+The model is a micropolar nanofluid with motile microorganisms over a curved stretching surface, with a magnetic dipole, a porous medium, slip, convective heating with nonlinear radiation, blowing and zero nanoparticle flux at the wall. The model and its similarity form come from the model's authors and are not yet published. The similarity transformation follows Kumar et al.~\cite{Kumar2023}, and the dipole follows Andersson and Valnes~\cite{Andersson1998}. The unknowns are the stream function $f$, the microrotation $g$, the temperature $\theta$, the nanoparticle fraction $\phi$ and the microorganism density $\chi$. Primes are $d/d\eta$. We make no claim about the physics.
+
+We use $q=\eta+\kappa$, $h=\eta+b$, $c=\theta_w-1$ and $A=1+c\,\theta$. The unsteadiness value is $\delta^*=0$, so every term it multiplies vanishes, and the five equations are
+\begin{align}
+&(1+\Delta)\Big(f''''+\frac{2f'''}{q}-\frac{f''}{q^2}+\frac{f'}{q^3}\Big)+\frac{\kappa}{q}(ff'''-f'f'') \nonumber\\
+&\quad+\frac{\kappa}{q^2}(ff''-f'^2)-\frac{\kappa}{q^3}ff'-\frac{1}{Da}\Big(f''+\frac{f'}{q}\Big) \nonumber\\
+&\quad-\Delta\Big(g''+\frac{g'}{q}\Big)-\frac{2\beta_m}{h^4}\Big[\Big(\frac1q-\frac4h\Big)\theta+\theta'\Big]=0, \label{eq:f}\\[2pt]
+&\Big(1+\frac{\Delta}{2}\Big)\Big(g''+\frac{g'}{q}\Big)-\Delta B\Big(f''+\frac{f'}{q}+2g\Big) \nonumber\\
+&\quad-\frac{\kappa}{q}(f'g-fg')=0, \label{eq:g}\\[2pt]
+&\frac{1}{Pr}\Big(\theta''+\frac{\theta'}{q}\Big)+\frac{Nr}{Pr}\Big(\frac{A^3\theta'}{q}+3cA^2\theta'^2+A^3\theta''\Big) \nonumber\\
+&\quad+\frac{\kappa}{q}f\theta'+\frac{Nt}{Pr}\theta'^2+\frac{Nb}{Pr}\theta'\phi' \nonumber\\
+&\quad+\frac{2\beta_m\lambda_m(\theta-\epsilon)}{Pr\,h^3}\Big[\frac{\kappa f}{q}\Big(1-\frac{2}{h^2}\Big)-\frac{2f'}{h}\Big]=0, \label{eq:theta}\\[2pt]
+&\frac{1}{Le\,Pr}\Big(\phi''+\frac{\phi'}{q}\Big)+\frac{Nt}{Le\,Pr\,Nb}\Big(\theta''+\frac{\theta'}{q}\Big) \nonumber\\
+&\quad+\frac{\kappa}{q}f\phi'=0, \label{eq:phi}\\[2pt]
+&\frac{1}{Lb}\Big(\chi''+\frac{\chi'}{q}\Big)+\frac{\kappa}{q}f\phi+\frac{Pe}{Pr}\big(\chi\phi''+\chi'\phi'\big)=0. \label{eq:chi}
+\end{align}
+We call the left sides the residuals $R_f$, $R_g$, $R_\theta$, $R_\phi$ and $R_\chi$. Table~\ref{tab:bc} lists the conditions B1 to B12. Six act at the wall, and B7 to B12 ask $f'$, $f''$, $g$, $\theta$, $\phi$ and $\chi$ to vanish as $\eta\to\infty$. B4 is nonlinear in $\theta(0)$, and B2, B3 and B5 couple two fields at the wall. $f''(0)$, $\theta(0)$ and $\phi(0)$ are results, not inputs.
+
+The 22 fixed values are $\Delta=0.5$, $B=0.5$, $Da=0.2$, $\kappa=0.2$, $\delta^*=0$, $\theta_w=0.2$, $\lambda_m=0.5$, $\beta_m=0.2$, $\epsilon=0.1$, $b=0.2$, $Pr=8.8$, $Le=1$, $N_1=0.1$, $Bi=1$, $Rd=1$, $Nr=0.5$, $Nt=0.3$, $Nb=0.1$, $Lb=1$, $Pe=2$, $\ell=0.3$ and $f_w=0.2$. These values make the wall stiff: $1/q=5$ and $2\beta_m/h^4=250$ at $\eta=0$.
+
+\input{tables/tab_conditions}
+
+\subsection{Far Field and Classical Reference (C1)}
+\label{sec:far}
+
+Far from the wall $f'$, $f''$ and $g$ have died out and $f$ tends to a constant. Every convective term in (\ref{eq:theta}) and (\ref{eq:phi}) carries $1/q$, and with $\delta^*=0$ nothing else is left. The linear part of (\ref{eq:theta}) then reads $\theta''+(1+m)\theta'/q=0$, so
+\begin{equation}
+\theta\sim C\,q^{-m},\qquad \phi\sim E\,q^{-m_p}+P\,q^{-m}, \label{eq:tails}
+\end{equation}
+with $m=Pr\,\kappa f(L)/(1+Nr\,A_L^3)$, $m_p=Le\,Pr\,\kappa f(L)$ and $A_L=1+c\,\theta(L)$. The decay is a power of $\eta$, not an exponential, so a zero value at a finite $L$ bends the tail down and the error reaches the wall. Following Lentini and Keller~\cite{Lentini1980}, we impose B10 and B11 at $\eta=L$ through their asymptotic form, which keeps only the decaying solutions of (\ref{eq:tails}):
+\begin{equation}
+\theta'(L)=-\frac{m\,\theta(L)}{L+\kappa},\qquad
+\phi'(L)=-\frac{m_p\,\phi(L)-\frac{Nt}{Nb}\,m\,\theta(L)}{L+\kappa}. \label{eq:asym}
+\end{equation}
+This does not change B10 or B11: zero values at $L$ and (\ref{eq:asym}) are two ways to impose the same condition at infinity. (\ref{eq:asym}) is nonlinear, because $m$ depends on $f(L)$ and $\theta(L)$, and it needs $m>0$. B7, B8, B9 and B12 are zero values at $L$. Every solver and the PINN use this same set. Equation (\ref{eq:chi}) as printed has no convection term in $\chi$, so it has no decaying $\chi$. We keep it as given, so $\chi'(0)$ is a number of the problem at the chosen $L$, not a limit.
+
+Fig.~\ref{fig:far}(a) shows the two kinds of decay on log axes. $f'$ falls by more than five orders of magnitude by $\eta=15$, but $\theta$ follows a straight line of slope $-0.236$, close to $-m=-0.239$, and is still 0.068 at $\eta=20$. Fig.~\ref{fig:far}(b) shows what zero far values do: they pull the whole $\phi$ profile down, and the wall value moves with it. Table~\ref{tab:far} gives the numbers. With zero far values at $L=10$, $\phi(0)$ is $-0.429$ against $-0.120$ in the limit, a factor of about 3.6, and even at $L=160$ it is 157\,\% off. With the asymptotic form at $L=20$, $f''(0)$, $\theta(0)$, $\theta'(0)$, $\phi'(0)$ and $g'(0)$ are \sci{1.6}{-4} to \sci{3.0}{-4} from their limits and $\phi(0)$ is \sci{1.8}{-3} from its limit. The PINN solves the same $L=20$ problem, so these errors do not enter its comparison with the reference.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_farfield.pdf}
+\caption{How the fixed problem behaves far out (branch A). (a) Asymptotic form at $L=160$: $f'$ decays fast, $\theta$ as a power of $q$ (dotted: fit on $q\in[20.2,160]$). (b) $\phi$ with the asymptotic form (black) and with zero far values (orange); the legend gives $\phi(0)$.}
+\label{fig:far}
+\end{figure}
+
+\input{tables/tab_farend}
+
+Three independent solvers build the reference. SciPy's \sbvp{}~\cite{Kierzenka2001,Virtanen2020}, a collocation method with residual control, runs at a tolerance of \ee{-8} (1\,543 nodes). Runge-Kutta multiple shooting uses 40 pieces and its own start. A C++ box scheme~\cite{Ascher1995} with Newton's method runs on five meshes from 401 to 6\,401 nodes. A scan of 48 starting guesses found two solutions, branch A and branch B, and 330 more starts and a deflated Newton search~\cite{Farrell2015} found no third, though a finite search proves nothing. Branch B has $m=-0.006$, so its $\theta$ cannot decay, so branch A is the reference.
+
+$L=20$ is our choice. Our rule was agreement to \ee{-4} with the next $L$, and every wall value meets it except $\phi(0)$, which changes by \sci{3.9}{-4} from $L=20$ to 40. A larger $L$ costs the PINN more: the wall weight of the log scale below grows as $(L+b)^4$, from \sci{1.7}{5} at $L=20$ to \sci{6.6}{8} at $L=160$. The reference never enters training or the choice of a run, and a test checks every training file for this.
+
+\subsection{Exact Output Layer (C2)}
+\label{sec:exact}
+
+Let $N(\eta)$ be one raw network output and $C_j$ the linear rule that reads condition $j$: a value or a derivative at one end, or a combination such as $(1+N_1/\kappa)f'(0)-N_1f''(0)$ for B1. In the TFC form~\cite{Mortari2017,Leake2020} the field is
+\begin{equation}
+u(\eta)=N(\eta)+\sum_j\psi_j(\eta)\,\big(t_j-C_j[N]\big),\qquad C_i[\psi_j]=\delta_{ij}, \label{eq:tfc}
+\end{equation}
+so $C_i[u]=t_i$ for every $i$ and every network. The shapes $\psi_j$ are combinations of $d^n e^{-d/0.5}$, with $d=\eta$ at the wall and $d=L-\eta$ at the far end, found by inverting a small matrix once. A wall shape is \sci{6}{-6} at $\eta=6$, so each correction stays near its own end.
+
+The nonlinear conditions fit (\ref{eq:tfc}) once their targets are known numbers. So we add rows that keep $\theta(0)$, $\phi(0)$, $\theta(L)$ and $\phi(L)$ as the network gives them, and build the rest in a fixed order (Table~\ref{tab:bc}). B4 turns the kept $\theta(0)$ into a target for $\theta'(0)$, in the form $-\theta'(0)=Bi(1-\theta_0)+Rd(1-\theta_0)(\theta_w+A_0)(\theta_w^2+A_0^2)$, which equals B4 and avoids subtracting two close fourth powers. Then B5 gives $\phi'(0)$ and B2 gives $f(0)$. Then $f$ is built with B1, B7 and B8, which fixes $f''(0)$ and $f(L)$. From these, B3 gives $g(0)$, and (\ref{eq:asym}) gives $\theta'(L)$ and $\phi'(L)$. The layer cannot make a tail decay, because (\ref{eq:asym}) holds for any $m$, so the acceptance rule checks the sign of $m$.
+
+\subsection{Loss, Optimizers and Training Arms (C3)}
+\label{sec:train}
+
+The network has one input, $\eta$, and five outputs. The input is $x=2\ln(1+\eta/0.1)/\ln(1+L/0.1)-1$, so the wall layer $[0,0.5]$ takes 34\,\% of the input range instead of 2.5\,\%. A fixed smooth profile, the analytic start of the reference solvers, sits under the network, and the last layer starts at zero. Forward Taylor-mode propagation~\cite{Griewank2008} carries the first four derivatives through the network in one pass: 77\,ms against 1\,682\,ms for nested automatic differentiation at 2\,000 points.
+
+Near the wall the residual terms are of size \ee{3}, but far out they are tiny, so a plain mean square would leave the slow tail almost free. Each residual gets a fixed weight $s_k(\eta)$ that depends only on $\eta$ and the fixed values. The log scale, $s_k=q^{n_k}$ with $n=(4,2,2,2,2)$, is the equation written in the variable $\ln q$. The balanced scale is the same near the wall but stops growing where the far balance of (\ref{eq:f}) and (\ref{eq:g}) takes over:
+\begin{equation}
+s_f=\frac{q^4}{1+c_1q^2},\quad s_g=\frac{q^2}{1+c_2q^2},\quad s_\theta=s_\phi=s_\chi=q^2, \label{eq:scale}
+\end{equation}
+with $c_1=(1/Da)/(1+\Delta)=10/3$ and $c_2=2\Delta B/(1+\Delta/2)=0.4$. Neither scale moves the zeros of a residual. The loss (\ref{eq:loss}) on $N$ points, with the scales (\ref{eq:scale}) and no boundary term or reference data, is
+\begin{equation}
+J=\frac1N\sum_{j=1}^{N}\sum_{k}\big(s_k(\eta_j)\,R_k(\eta_j)\big)^2 . \label{eq:loss}
+\end{equation}
+
+Adam works on the log scale, and then the refine chain runs on the full problem: L-BFGS on the log scale with a strong Wolfe line search, then Levenberg-Marquardt~\cite{Levenberg1944,Marquardt1963} on the balanced scale. Levenberg-Marquardt treats $J$ as $\|r\|^2$, with $r$ the scaled residuals and $w$ the weights, and solves
+\begin{equation}
+(K^\top K+\mu I)\,h=-K^\top r,\qquad K=\partial r/\partial w, \label{eq:lm}
+\end{equation}
+with the damping $\mu$ set from the ratio of the actual to the predicted fall of $J$. A refine stage is undone if it raised the loss on separate monitor points.
+
+The arms differ only in how the network covers $[0,L]$ and in the order the domain is trained (Table~\ref{tab:arms}). The windows are $[0,0.5]$, $[0.5,2]$, $[2,6]$ and $[6,20]$. \armS{} is one network. \armW{} has one network per window~\cite{Jagtap2020}. The first carries the wall conditions, the last the far ones, and a penalty on the jumps of the twelve states joins them, balanced by gradient-norm weights~\cite{Wang2021grad} capped at 1\,000. \armP{} and \armQ{} use one network and add the windows from the wall outward in four Adam stages. \armP{} keeps the residual on earlier windows~\cite{Wight2021}, and \armQ{} holds them to the network's own frozen outputs~\cite{Mattey2022}. Both ends carry conditions, so the far conditions are built in from the first stage. Plain marching from the wall fails, because a change of the wall values grows by about \sci{6}{5} by $\eta=6$. After its last stage \armP{} has the same objective as \armS{}, so any difference between them comes from the training path.
+
+\input{tables/tab_arms}
+
+\subsection{Acceptance Without the Reference (C4)}
+\label{sec:accept}
+
+A small loss can hide a wrong tail: in a pilot run a $\theta$ tail drifted away from zero with almost no residual. So each finished run is judged by the rule of Table~\ref{tab:accept}. Its main part is an error estimate: the network is evaluated on a 3\,201-node mesh packed at the wall, and the C++ box scheme takes one Newton step from those states,
+\begin{equation}
+J_h\,\delta z=R_h(z_{\mathrm{PINN}}),\qquad \delta z\approx z_{\mathrm{PINN}}-z_h , \label{eq:newton}
+\end{equation}
+where $R_h$ is the discrete residual, $J_h$ its Jacobian and $z_h$ the discrete solution. Near the solution the step $\delta z$ in (\ref{eq:newton}) equals the error to first order. The score is the largest relative $|\delta z_k(0)|/|z_k(0)|$ over $f''(0)$, $\theta(0)$, $\theta'(0)$ and $\phi'(0)$. On an exact \sbvp{} solution the step is \sci{4}{-6} to \sci{7.5}{-5} relative at the wall, the box scheme's own error on this mesh, so errors below that cannot be ranked.
+
+The rule was declared on 24 November 2026, before any campaign run: one run per arm and seed, none run again, and a rejected run stays in every table. The bars came from pilot runs, where good runs scored \sci{4}{-5} to \sci{3}{-4} and failed ones 0.04 and above. On the 13 pilot runs the rule accepted exactly the three that match the reference. As the bars came from these runs, this checks the code, not the bars. $\phi(0)$ is not in the score, and Section~\ref{sec:res-judge} shows what that choice cost.
+
+\input{tables/tab_acceptance}
+
+Section~\ref{sec:setup} gives the settings, the machine and the way each number was measured.

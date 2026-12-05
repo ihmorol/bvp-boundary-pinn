@@ -1,0 +1,25 @@
+\section{Introduction}
+\label{sec:intro}
+
+\IEEEPARstart{S}{imilarity} reductions turn many boundary-layer flows into a few coupled ordinary differential equations in one variable $\eta$, the distance from the wall, with conditions at the wall and at infinity~\cite{Naveed2016,Kumar2023}. The numbers people report are wall values, such as the skin friction. They are derivatives at $\eta=0$, but they depend on the whole solution, including a far tail that may decay slowly. This paper asks how well a physics-informed neural network (PINN) gets these numbers right, and how a reader can tell.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_overview.pdf}
+\caption{The study. The PINN and the classical reference solve the same fixed problem. Every run is judged without the reference (Table~\ref{tab:accept}), and only after all 20 runs is it tested against the reference. Rejected runs would stay in every table. None was rejected.}
+\label{fig:overview}
+\end{figure*}
+
+A PINN represents the unknown fields by a neural network and trains it so that the equation residuals are small at chosen points, with no solution data~\cite{Raissi2019,Cuomo2022}. Recent studies solve similarity flows this way~\cite{SoltaniMotlagh2026,Khan2026,Daraz2026}, and they share a pattern (Table~\ref{tab:lit}). The half line is cut at a fixed length, for example $\eta=7$~\cite{SoltaniMotlagh2026}, and the cut is not checked, although a short domain is known to corrupt wall values~\cite{Pantokratoras2009}. The conditions are penalty terms, one run is shown, and one wall value is compared with an earlier paper. So a reader cannot tell whether a PINN answer is right when no reference exists.
+
+Based on the studies in Table~\ref{tab:lit}, five points are open. \emph{G1, the far field:} if a field decays only as a power of $\eta$, a zero value at a finite cut is the wrong condition. The classical cure keeps only the decaying solutions at the cut~\cite{Lentini1980}, but no PINN study we read uses it. \emph{G2, the conditions:} exact constructions exist for value conditions and linear conditions on derivatives~\cite{Lagaris1998,Sukumar2022,Berrone2023,Mortari2017}, but we found none for nonlinear conditions or for conditions that couple fields at the wall. \emph{G3, loss is not error:} a small residual does not prove a small error~\cite{DeRyck2024}, and no study we read accepts or rejects runs without a reference. \emph{G4, two-point problems:} window networks and sequential training~\cite{Jagtap2020,Wight2021,Mattey2022} were tested on partial differential equations, the sequential forms on time-dependent ones. \emph{G5, fair reporting:} the application studies report one run, and only one study we read times the PINN and a classical solver on the same machine~\cite{Grossmann2024}.
+
+We do not propose a new PINN method. We make a measurement. On one fixed and hard problem we ask how close a PINN gets to a verified classical reference, at what cost, and whether a run can be judged without the reference. The problem is a micropolar bio-nanofluid flow over a curved stretching surface with a magnetic dipole in a porous medium. It has five fields $f,g,\theta,\phi,\chi$ with derivative orders 4, 2, 2, 2 and 2, twelve boundary conditions and 22 parameter values, all fixed as the model's authors gave them. Only the way they are imposed and solved may change. Fig.~\ref{fig:overview} shows the study. Each of its tools answers one gap.
+\begin{enumerate}
+\item \emph{A verified reference and the far-field effect (G1).} Three independent solvers give a reference with grid and domain error bars, and we impose the far conditions through their asymptotic form and measure what zero far values would cost.
+\item \emph{An exact output layer (G2).} All twelve conditions, including three nonlinear ones (as imposed) and three that couple fields at the wall, hold for any network weights, because they are built in a fixed order.
+\item \emph{A controlled comparison of training arms (G4, G5).} One network, window networks and two staged forms are trained with five paired seeds, every run kept, at equal step budgets, and timed against the classical solver on the same machine.
+\item \emph{A reference-free acceptance rule (G3).} One Newton step of an independent box scheme estimates each run's error. The rule built on it was declared before the runs, and we check it against the true error.
+\end{enumerate}
+
+Section~\ref{sec:related} reviews the related work, Section~\ref{sec:method} gives the problem and the method, Section~\ref{sec:setup} the setup, Section~\ref{sec:results} the measurements and Section~\ref{sec:conclusion} the limits.

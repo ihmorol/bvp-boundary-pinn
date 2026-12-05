@@ -1,0 +1,27 @@
+\begin{table}[!t]
+\centering
+\caption{The twelve boundary conditions, what kind each is, and how the exact output layer builds it. Rows of one field are solved together; the build order runs down the last column within each end. Kept: the layer leaves that value as the network gives it.}
+\label{tab:bc}
+\scriptsize
+\setlength{\tabcolsep}{2.6pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabular}{@{}l L{24mm} L{20mm} L{26mm}@{}}
+\toprule
+& Condition & Kind & Built as\\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Wall, $\eta=0$}}\\
+B4 & $-\theta'=Bi(1-\theta)+\frac{Rd}{c}(\theta_w^4-A^4)$ & nonlinear (radiation) & $\theta(0)$ kept; $\theta'(0)$ set from it\\
+B5 & $\phi'+\frac{Nt}{Nb}\theta'=0$ & linear; couples $\phi$, $\theta$ & $\phi(0)$ kept; $\phi'(0)$ set from $\theta'(0)$\\
+B2 & $f=\frac{f_w}{Pr\,Le}\phi'$ & linear; couples $f$, $\phi$ & $f(0)$ set from $\phi'(0)$\\
+B1 & $(1+\frac{N_1}{\kappa})f'-N_1f''=1$ & linear (slip) & row on $f$\\
+B3 & $g=-\ell f''$ & linear; couples $g$, $f$ & $g(0)$ set from the built $f''(0)$\\
+B6 & $\chi=1$ & value & row on $\chi$\\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Far end, $\eta=L$}}\\
+B7, B8 & $f'=0$, $f''=0$ & value & rows on $f$\\
+B9, B12 & $g=0$, $\chi=0$ & value & rows on $g$, $\chi$\\
+B10 & $\theta\to0$; asymptotic form (\ref{eq:asym}) & nonlinear as imposed & $\theta(L)$ kept; $\theta'(L)$ set from $f(L)$, $\theta(L)$\\
+B11 & $\phi\to0$; asymptotic form (\ref{eq:asym}) & nonlinear as imposed & $\phi(L)$ kept; $\phi'(L)$ set from $f(L)$, $\theta(L)$, $\phi(L)$\\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,20 @@
+\begin{table}[!t]
+\centering
+\caption{The four training arms and the main settings, with their keys in the configuration file. Code names appear only here. The point counts, budgets and window edges are pilot values that were never frozen (Section~\ref{sec:setup}).}
+\label{tab:arms}
+\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}l l L{36mm} L{17mm} r@{}}
+\toprule
+Arm & Code & Structure & Adds & Weights\\
+\midrule
+\armS & B0 & one network on $[0,L]$, all points at once & nothing & 5\,205\\
+\armW & B1 & one network per window, trained together & jumps of the 12 states at window edges & 20\,820\\
+\armP & B2 & one network; windows added from the wall out & physics replay & 5\,205\\
+\armQ & B3 & as \armP, earlier windows held to the network's own outputs & self replay & 5\,205\\
+\midrule
+\multicolumn{5}{@{}L{86mm}@{}}{\emph{Settings.} Network: 4 hidden layers of 40 tanh units, float64 (\texttt{depth}, \texttt{width}); log input map, scale 0.1 (\texttt{input\_map}, \texttt{map\_scale}). Points: 2\,000 training, 1\,000 monitor, stretch 5 (\texttt{n\_points}, \texttt{n\_monitor}, \texttt{stretch}). Windows: 0, 0.5, 2, 6, 20 (\texttt{windows}). Adam: 20\,000 steps, 5\,000 per stage when staged, rate \ee{-3} to \ee{-4} (\texttt{adam\_steps}, \texttt{lr}, \texttt{lr\_end}). Refine: L-BFGS up to 5\,000 iterations, history 50, then 260 Levenberg-Marquardt steps (\texttt{lbfgs\_iters}, \texttt{lm\_iters}). Scales: log for Adam and L-BFGS, balanced for LM (\texttt{refine}). Loss weights: gradient norm every 1\,000 steps, cap 1\,000 (\texttt{weight\_every}, \texttt{weight\_cap}); replay weight 1.0; correction decay 0.5 (\texttt{tfc\_decay}).}\\
+\bottomrule
+\end{tabular}
+\end{table}

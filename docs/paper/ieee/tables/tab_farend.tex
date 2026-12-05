@@ -1,0 +1,29 @@
+\begin{table}[!t]
+\centering
+\caption{Wall values of branch A with zero far values and with the asymptotic form (\ref{eq:asym}). In brackets: percent distance from the $\eta\to\infty$ limit, fitted from solves at $L=2\,560$ to 10\,240. The PINN solves the bold $L=20$ problem.}
+\label{tab:far}
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabular}{@{}r l l l r@{}}
+\toprule
+$L$ & $f''(0)$ & $\theta(0)$ & $\phi(0)$ & $\chi'(0)$\\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Zero far values}}\\
+10 & $-4.0893$ (2.7) & 0.23822 (4.8) & $-0.42917$ (258) & $-2.388$\\
+20 & $-4.1122$ (2.2) & 0.24077 (3.8) & $-0.39478$ (229) & $-2.205$\\
+40 & $-4.1308$ (1.7) & 0.24269 (3.0) & $-0.36297$ (203) & $-2.053$\\
+80 & $-4.1448$ (1.4) & 0.24414 (2.5) & $-0.33393$ (178) & $-1.907$\\
+160 & $-4.1557$ (1.2) & 0.24526 (2.0) & $-0.30776$ (157) & $-1.738$\\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Asymptotic form (\ref{eq:asym})}}\\
+10 & $-4.2064$ (0.055) & 0.25030 (0.017) & $-0.11851$ (1.2) & $-2.238$\\
+\textbf{20} & $\mathbf{-4.2033}$ (0.017) & \textbf{0.25019} (0.030) & $\mathbf{-0.12015}$ (0.18) & $\mathbf{-2.009}$\\
+40 & $-4.2035$ (0.014) & 0.25020 (0.024) & $-0.12011$ (0.14) & $-1.774$\\
+80 & $-4.2036$ (0.010) & 0.25022 (0.018) & $-0.12007$ (0.11) & $-1.487$\\
+160 & $-4.2037$ (0.008) & 0.25023 (0.014) & $-0.12004$ (0.082) & $-1.082$\\
+\midrule
+$\infty$ & $-4.2040$ & 0.25026 & $-0.11994$ & none\\
+\bottomrule
+\end{tabular}
+\end{table}

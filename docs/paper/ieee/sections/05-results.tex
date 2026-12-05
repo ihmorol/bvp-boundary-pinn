@@ -1,0 +1,97 @@
+\section{Results}
+\label{sec:results}
+
+This section answers the five questions we fixed before the runs, then gives the evidence for campaign P4 (20 runs). The residual panel of Fig.~\ref{fig:erreta}, Figs.~\ref{fig:phi} and \ref{fig:accept} and the error split of Section~\ref{sec:res-phi} are analyses made after the runs from the saved files, and they did not shape the runs or the rule.
+
+\subsection{The Five Questions}
+\label{sec:res-questions}
+
+\begin{enumerate}
+\item \emph{Does \armS{} reach the reference wall values, and what limits it?} Yes for six of the seven (largest error \sci{2.0}{-4} to \sci{9.7}{-4}), but $\phi(0)$ is off by \sci{4.5}{-3} to \sci{2.0}{-2}. The momentum residual $R_f$ is the largest (median mean square \sci{3.0}{-4}, others \sci{1.5}{-5} or less), but $\phi(0)$ is limited by the $\theta$ error at the far end (Section~\ref{sec:res-phi}).
+\item \emph{Do window networks (\armW{}) help near the wall?} Not consistently: better than \armS{} in 4 of 5 seeds, with four times the weights and its interface weight at the cap of 1\,000 in all seeds.
+\item \emph{Do the staged arms do better than \armS{}, and which replay is better?} Both do, in 5 of 5 seeds, and \armQ{} beats \armP{} in 5 of 5. But the error on the windows already trained was still 0.12 to 1.6 after the Adam stages: staging gives the refine chain a better start, not accurate windows.
+\item \emph{Does the residual point to where the error is largest?} No. The residual peaks in $[0,0.5]$ (Fig.~\ref{fig:erreta}c), but the errors are spread over the domain, and the worst relative wall error, $\phi(0)$, is set at the far end.
+\item \emph{How far is each arm from \sbvp{} at equal wall time?} Very far: \sbvp{} reaches \sci{1.2}{-4} in 0.16\,s, the arm medians \sci{1.2}{-3} to \sci{1.2}{-2} in 0.72 to 4.2 hours.
+\end{enumerate}
+
+\subsection{How Close the PINN Gets}
+\label{sec:res-acc}
+
+All 20 runs passed the acceptance rule and ended on branch A, with boundary errors at most \sci{3.3}{-16}. Table~\ref{tab:results} gives the errors, and every \armQ{} run is within \sci{1.1}{-4} on the six wall values without $\phi(0)$. $\phi(0)$ is the worst wall value in every run: 0.45\,\% to 2.0\,\% for \armS{} and 0.05\,\% to 0.23\,\% for \armQ{}. Its absolute error is ordinary (median \sci{4.1}{-4}, against \sci{5.2}{-4} for $f''(0)$), but $|\phi(0)|=0.12$ is small.
+
+At the scale of Fig.~\ref{fig:profiles} the PINN cannot be told apart from the reference, also in the wall layer, where $f'$ falls from 0.39 to 0.05 within $\eta=0.5$. In Fig.~\ref{fig:erreta} the $\theta$ error grows toward $\eta=20$ in most runs (a). The $\phi$ error keeps one sign over the whole domain in all 20 runs, and its size changes along the domain by a median factor of 1.7, so it is mostly a shift (b). The largest residual of the median run is 0.05 to 0.41 in $[0,0.5]$ and at most \sci{2.8}{-3} outside it (c), and \armW{} also shows spikes at its window edges. So the residual did not point to the error~\cite{DeRyck2024}.
+
+\input{tables/tab_results}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_profiles.pdf}
+\caption{Reference (line) and the median-seed run of each arm (markers). The markers lie on the line in the wall layer and in the slow tail.}
+\label{fig:profiles}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_error_eta.pdf}
+\caption{Where the PINN is wrong. (a, b) PINN minus reference, all 20 runs: the $\phi$ error is mostly a shift. (c) Largest residual $|R_k|$ of the median-seed run per arm (analysis made after the runs); grey lines: window edges.}
+\label{fig:erreta}
+\end{figure}
+
+\subsection{Comparing the Arms}
+\label{sec:res-arms}
+
+Fig.~\ref{fig:seeds} shows every seed. Two claims hold in all five paired seeds on all three measures: both staged arms do better than \armS{}, and \armQ{} does better than \armP{}. \armQ{} against \armS{} is a large effect: the medians differ by a factor of about 12 on the six wall values, and the ranges do not overlap. \armQ{} against \armP{} is smaller, a factor of about 1.8. \armW{} against \armS{} holds in 4 of 5 seeds only, so we make no claim for it. With five pairs, 5 of 5 gives a sign-test $p$ of 0.0625, so these results are consistent, not significant, and they hold at equal step budgets only.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_seeds.pdf}
+\caption{Every run by arm, relative errors. Grey lines join paired seeds; bars are medians.}
+\label{fig:seeds}
+\end{figure}
+
+\subsection{Cost Against the Classical Solver}
+\label{sec:res-cost}
+
+Fig.~\ref{fig:time} places every run against \sbvp{} on the same machine. After Adam every run is still far from the solution, with a largest wall error of 0.62 to 8.6. The refine chain then cuts the largest field error by 2.6 to 3.9 orders of magnitude, so it does most of the work. The fastest PINN run took 2\,590\,s, about \sci{1.6}{4} times the 0.16\,s that \sbvp{} needs for a smaller error. GPU against CPU and shared runs do not change the order of magnitude, so we make no claim that the PINN is faster or more accurate than \sbvp{} here, in line with~\cite{Grossmann2024,Chuang2022}.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_time.pdf}
+\caption{Largest relative wall error against wall time on the same machine. Hollow: after Adam; filled: final. Stars: \sbvp{} at tolerances \ee{-3} to \ee{-8}, one CPU thread.}
+\label{fig:time}
+\end{figure}
+
+\subsection{Why \texorpdfstring{$\phi(0)$}{phi(0)} Is the Weak Value}
+\label{sec:res-phi}
+
+$\phi$ appears without a derivative only in $R_\chi$ and in the far condition (\ref{eq:asym}). So the equations fix $\phi'$ and $\phi''$, and the far condition fixes the level. The exact layer meets (\ref{eq:asym}) for any network, so an error in $\theta(L)$ moves $\phi(L)$, and the shift carries back to the wall (Fig.~\ref{fig:erreta}b). We split each run's $\phi$ error at $\eta=L$ into the parts caused by the errors of $\theta(L)$, $\phi'(L)$ and $f(L)$, one at a time, and the $\theta(L)$ part is the largest in all 20 runs. Fig.~\ref{fig:phi} shows that the wall $\phi$ error is 2.67 times the $\theta(L)$ error (Pearson $r=0.99$ over 20 runs). Zero far values would pin the level of $\phi$ and likely lower this error (not run), but their reference is far from the problem at infinity (Fig.~\ref{fig:far}b): the error would move from the PINN into the problem.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_phi.pdf}
+\caption{Error of $\phi(0)$ against the error of $\theta(L)$, all 20 runs; dashed: fit through zero. Analysis made after the runs.}
+\label{fig:phi}
+\end{figure}
+
+\subsection{Judging a Run Without the Reference}
+\label{sec:res-judge}
+
+Fig.~\ref{fig:accept} compares the Newton-step estimate with the true error. Every score was below the bar (largest \sci{8.9}{-4}), so the rule accepted all 20 runs, including the runs whose $\phi(0)$ error is up to \sci{2.0}{-2}. On the four scored values the estimate is too low in 13 of 20 runs, by up to a factor of 6.3, and in 6 of the 10 staged runs it is too low by more than 2. For $\phi(0)$, which the score does not use, it tracks the truth closely: estimate over truth is 0.99 to 1.13. So the weak point is the choice of values in the score, not the estimate: with the same bar on $\phi(0)$, 16 of the 20 runs would have failed. We kept the declared rule and report $\phi(0)$ separately.
+
+Table~\ref{tab:verify} lists the other checks. The strongest is the Newton polish: started from each of the 20 PINN solutions, \sbvp{} converges in about one second to the reference and moves the wall values by exactly the error we report, to \sci{2}{-10}. So every run sits next to branch A, and the reported errors are real distances. None of the studies in Table~\ref{tab:lit} reports this check.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_acceptance.pdf}
+\caption{Newton-step estimate against the true error. (a) Score against the true largest error of the four scored values; dotted: the bar. (b) $\phi(0)$, not scored. Dashed: equality. Analysis made after the runs.}
+\label{fig:accept}
+\end{figure}
+
+\input{tables/tab_verification}
+
+\subsection{Training Stopped on the Budget}
+\label{sec:res-budget}
+
+Every run used all 260 Levenberg-Marquardt steps, and no step was rejected. Over the last 60 steps the loss still fell to 0.26 (\armQ{}) to 0.53 (\armP{}) of its value, as arm medians. At the final weights of three runs we checked, the gradient is not zero and one more step still lowers the loss, so no run stopped in a local minimum. Training slows in a flat, badly scaled valley. The error falls with the final loss (Spearman 0.90), so a larger budget could change the numbers and maybe the order of the arms.
+
+Section~\ref{sec:conclusion} sums up what these measurements show and what they do not.

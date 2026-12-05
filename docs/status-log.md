@@ -2,6 +2,21 @@
 
 Newest first. One entry per working session. Keep it short and factual.
 
+## 2026-12-05 (session: IEEE journal paper from P4)
+
+- New [paper/ieee/](paper/ieee/main.pdf): a 10-page IEEEtran (V1.8b) journal paper built from campaign P4, compiled with `latexmk -pdf main.tex` in that folder; it reads nothing outside the folder, so it can go to Overleaf as is. Seven tables, eight figures (the result figures redrawn at column width from the saved files by `docs/paper/ieee/scripts/build_figures.py`, plus a far-field figure and the method overview). 39 references, each checked on Crossref or the publisher page.
+- Corrected the old draft's lines: zero far values at L = 10 move φ(0) by a factor of 3.6; φ(0) changes by 3.9e-4 from L = 20 to 40; B10 and B11 are imposed through their asymptotic form. The old draft in `docs/paper/` is unchanged.
+- Checked: 71 of 71 tests pass; φ(0) error over all 20 runs is 0.03 % to 2 % (not 0.05 %); Single's median momentum residual is 3.0e-4 (metrics.json), not 9.9e-5 as in CAMPAIGN_RESULTS. Every conflict, the skills used and the open decisions (authors, credit for the equations, far-end treatment, question 9, code availability, target journal) are in [notes/review.md](paper/ieee/notes/review.md).
+- Nothing trained. Nothing committed.
+
+## 2026-12-05 (session: final verdict and the far-end choices)
+
+- The supervisor said L can be 10 and θ, φ can be set to zero at the far end. Checked this against our own solves of the locked case (nothing else changed). With θ(10) = φ(10) = 0, φ(0) is −0.429 against −0.120 for η → ∞, θ(0) is 4.8 % off and f″(0) 2.7 %. Even at L = 2 560 the zero form is 0.95 % off in θ(0) and 91 % in φ(0). The asymptotic form at L = 20 is within 0.03 % (θ(0)) and 0.18 % (φ(0)). Both forms head to the same limit. Not adopted; for the supervisor to decide.
+- Recomputed all 20 P4 errors from the saved predictions: exact match with summary.csv. 71 of 71 tests pass. 5 of 5 paired seeds is a two-sided sign-test p of 0.062, so "beats" is consistent, not significant. The meta.json `dirty: true` comes from the Colab reference step rewriting tracked data files; no code changed in any session.
+- The paper draft says zero at η = 10 shifts the wall values "by up to 5 %"; φ(0) moves by a factor of 3.6. The draft is still the pilot version.
+- Verdict, flaws and the supervisor table in [FINAL_VERDICT_2026-12-05.md](reviews/FINAL_VERDICT_2026-12-05.md). Nothing trained. Nothing committed.
+- Local-minimum check from the saved P4 files: no run was stuck. Adam, L-BFGS and LM all stopped on their budgets; LM accepted 260 of 260 steps in every run with the loss still falling; error follows √loss across the 20 runs (Spearman 0.90 to 0.93). At the final weights of B3 s0, B2 s0 and B0 s1 the gradient is 8 to 14 % of its largest size and one more LM step lowers the loss and φ(0) error; 97 to 99 % of the loss lies along very flat directions, so the real issue is ill-conditioning and an unfinished budget. Found: FD4's "18 of 20 nearer branch B after Adam" uses θ alone; by f, f″(0) and m every run was on A's side. Details in [DESCENT_CHECK_2026-12-05.md](reviews/DESCENT_CHECK_2026-12-05.md). Nothing trained.
+
 ## 2026-12-04 (session: campaign results and diagnosis figures)
 
 - All 20 runs of campaign P4 are finished, accepted and evaluated on Colab (evaluation 2026-12-04 04:45). Downloaded the shared Drive folder (435 files, none failed): run folders to `runs/main-run-P4/` (not tracked), tables, figures and session records to [results/P4/](../results/P4/README.md). The Colab reference equals ours to 1.4e-14.
